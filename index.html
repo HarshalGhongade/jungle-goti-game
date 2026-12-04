@@ -273,6 +273,38 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const LOBBY_PREFIX = 'goti4x4-lobby-';
+
+            // Robust WebRTC ICE Config (Google STUN + OpenRelay TURN for Laptop/Mobile & Same-WiFi)
+            const PEER_CONFIG = {
+                debug: 1,
+                config: {
+                    iceServers: [
+                        { urls: 'stun:stun.l.google.com:19302' },
+                        { urls: 'stun:stun1.l.google.com:19302' },
+                        { urls: 'stun:stun2.l.google.com:19302' },
+                        { urls: 'stun:stun3.l.google.com:19302' },
+                        { urls: 'stun:stun4.l.google.com:19302' },
+                        {
+                            urls: 'turn:openrelay.metered.ca:80',
+                            username: 'openrelayproject',
+                            credential: 'openrelayproject'
+                        },
+                        {
+                            urls: 'turn:openrelay.metered.ca:443',
+                            username: 'openrelayproject',
+                            credential: 'openrelayproject'
+                        },
+                        {
+                            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+                            username: 'openrelayproject',
+                            credential: 'openrelayproject'
+                        }
+                    ]
+                }
+            };
+
+            let guestPingTimer = null;
+            let joinTimeout = null;
             let peer = null;
             let conn = null;
             let currentCode = '';
@@ -312,6 +344,8 @@
 
             function cleanupLobby() {
                 redirected = false;
+                if (guestPingTimer) { clearInterval(guestPingTimer); guestPingTimer = null; }
+                if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
                 if (conn) { try { conn.close(); } catch (e) {} conn = null; }
                 if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
                 currentCode = '';
@@ -371,7 +405,7 @@
                 lobbyChoice.classList.add('hidden');
                 lobbyWaiting.classList.remove('hidden');
 
-                peer = new Peer(LOBBY_PREFIX + currentCode);
+                peer = new Peer(LOBBY_PREFIX + currentCode, PEER_CONFIG);
 
                 peer.on('open', () => {
                     waitingStatusText.textContent = `Waiting for opponent to join (${hostName})...`;
@@ -422,23 +456,41 @@
                 lobbyChoice.classList.add('hidden');
                 lobbyWaiting.classList.remove('hidden');
 
-                peer = new Peer();
+                peer = new Peer(undefined, PEER_CONFIG);
 
                 peer.on('open', () => {
-                    conn = peer.connect(LOBBY_PREFIX + code, { reliable: true });
+                    waitingStatusText.textContent = 'Joining room ' + code + '...';
+                    conn = peer.connect(LOBBY_PREFIX + code, { reliable: true, serialization: 'json' });
+
+                    const sendReady = () => {
+                        if (conn && conn.open) {
+                            try { conn.send({ type: 'GUEST_READY', name: guestName }); } catch (e) {}
+                        }
+                    };
 
                     conn.on('open', () => {
-                        waitingStatusText.textContent = 'Connected! Sending your name...';
-                        try { conn.send({ type: 'GUEST_READY', name: guestName }); } catch (e) {}
+                        if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
+                        waitingStatusText.textContent = 'Connected! Starting match...';
+                        sendReady();
+                        guestPingTimer = setInterval(sendReady, 700);
                     });
 
                     conn.on('data', (data) => {
                         if (data && data.type === 'START_GAME') {
+                            if (guestPingTimer) { clearInterval(guestPingTimer); guestPingTimer = null; }
+                            if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
                             const hostName = (data.hostName || 'Player 1').trim();
                             waitingStatusText.textContent = `${hostName} vs ${guestName} — Starting!`;
-                            setTimeout(() => goToOnlineGame(code, 'X', hostName, guestName), 550);
+                            setTimeout(() => goToOnlineGame(code, 'X', hostName, guestName), 450);
                         }
                     });
+
+                    joinTimeout = setTimeout(() => {
+                        if (!redirected && (!conn || !conn.open)) {
+                            cleanupLobby();
+                            showError('Connection timed out! Room code check karein ya ek device Mobile Data par try karein.');
+                        }
+                    }, 15000);
                 });
 
                 peer.on('error', (err) => {
