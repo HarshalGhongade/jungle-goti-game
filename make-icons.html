@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<body style="background:#052e16;color:#fff;font-family:sans-serif;text-align:center;padding:40px;">
+  <h2>Jungle Goti PNG Icons</h2>
+  <button onclick="make(192)" style="padding:12px 20px;font-size:16px;margin:10px;cursor:pointer;">Download icon-192.png</button>
+  <button onclick="make(512)" style="padding:12px 20px;font-size:16px;margin:10px;cursor:pointer;">Download icon-512.png</button>
+  <script>
+    function make(size) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const ctx = c.getContext('2d');
+      const s = size / 512;
+      ctx.scale(s, s);
+
+      // Background
+      const g = ctx.createLinearGradient(0, 0, 512, 512);
+      g.addColorStop(0, '#065f46'); g.addColorStop(1, '#022c22');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.roundRect(0, 0, 512, 512, 112); ctx.fill();
+
+      // Wood board
+      ctx.fillStyle = '#2e1a0c'; ctx.strokeStyle = '#925728'; ctx.lineWidth = 18;
+      ctx.beginPath(); ctx.roundRect(44, 44, 424, 424, 84); ctx.fill(); ctx.stroke();
+
+      // Jade O
+      ctx.strokeStyle = '#34d399'; ctx.lineWidth = 26;
+      ctx.beginPath(); ctx.arc(176, 176, 56, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(336, 336, 56, 0, Math.PI * 2); ctx.stroke();
+
+      // Fire X
+      ctx.strokeStyle = '#fb923c'; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(292, 132); ctx.lineTo(380, 220); ctx.moveTo(380, 132); ctx.lineTo(292, 220); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(132, 292); ctx.lineTo(220, 380); ctx.moveTo(220, 292); ctx.lineTo(132, 380); ctx.stroke();
+
+      const a = document.createElement('a');
+      a.download = `icon-${size}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+    }
+  </script>
+</body>
+</html>
