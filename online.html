@@ -351,6 +351,37 @@
             const INITIAL_O_POSITIONS = [0, 5, 10, 15];
             const INITIAL_X_POSITIONS = [3, 6, 9, 12];
             const GAME_PREFIX = 'goti4x4-game-';
+
+            // Robust WebRTC ICE Config (Google STUN + OpenRelay TURN for Laptop/Mobile & Same-WiFi)
+            const PEER_CONFIG = {
+                debug: 1,
+                config: {
+                    iceServers: [
+                        { urls: 'stun:stun.l.google.com:19302' },
+                        { urls: 'stun:stun1.l.google.com:19302' },
+                        { urls: 'stun:stun2.l.google.com:19302' },
+                        { urls: 'stun:stun3.l.google.com:19302' },
+                        { urls: 'stun:stun4.l.google.com:19302' },
+                        {
+                            urls: 'turn:openrelay.metered.ca:80',
+                            username: 'openrelayproject',
+                            credential: 'openrelayproject'
+                        },
+                        {
+                            urls: 'turn:openrelay.metered.ca:443',
+                            username: 'openrelayproject',
+                            credential: 'openrelayproject'
+                        },
+                        {
+                            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
+                            username: 'openrelayproject',
+                            credential: 'openrelayproject'
+                        }
+                    ]
+                }
+            };
+
+            let retryTimer = null;
             const WIN_LINES = [
                 [0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15],
                 [0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15]
@@ -748,25 +779,35 @@
 
             function connectOnlineGame() {
                 if (myOnlineRole === 'O') {
-                    peer = new Peer(GAME_PREFIX + roomCode);
+                    peer = new Peer(GAME_PREFIX + roomCode, PEER_CONFIG);
                     bindIncomingVoice(peer);
                     peer.on('open', () => {
-                        connDotEl.textContent = '● Syncing with Friend...';
+                        connDotEl.textContent = '● Waiting for Friend...';
                     });
                     peer.on('connection', (incoming) => {
                         if (isOnlineConnected) { incoming.close(); return; }
                         setupConnection(incoming);
                     });
+                    peer.on('error', (err) => {
+                        if (err.type === 'unavailable-id' && retryCount < 6) {
+                            retryCount++;
+                            setTimeout(() => {
+                                try { peer.destroy(); } catch (e) {}
+                                connectOnlineGame();
+                            }, 900);
+                        }
+                    });
                 } else {
-                    peer = new Peer();
+                    peer = new Peer(undefined, PEER_CONFIG);
                     bindIncomingVoice(peer);
                     peer.on('open', () => {
                         tryGuestConnect();
                     });
                     peer.on('error', (err) => {
-                        if (err.type === 'peer-unavailable' && retryCount < 8) {
+                        if (err.type === 'peer-unavailable' && retryCount < 20) {
                             retryCount++;
-                            setTimeout(tryGuestConnect, 700);
+                            connDotEl.textContent = `● Reconnecting (${retryCount})...`;
+                            retryTimer = setTimeout(tryGuestConnect, 900);
                         } else {
                             connDotEl.textContent = '● Connection Failed';
                             connDotEl.className = 'text-orange-400 font-bold';
@@ -777,8 +818,17 @@
 
             function tryGuestConnect() {
                 if (isOnlineConnected || !peer) return;
-                const outgoing = peer.connect(GAME_PREFIX + roomCode, { reliable: true });
+                const outgoing = peer.connect(GAME_PREFIX + roomCode, { reliable: true, serialization: 'json' });
                 setupConnection(outgoing);
+                // If connection doesn't open within 4.5s, retry automatically
+                setTimeout(() => {
+                    if (!isOnlineConnected && retryCount < 20) {
+                        retryCount++;
+                        try { outgoing.close(); } catch (e) {}
+                        connDotEl.textContent = `● Retrying (${retryCount})...`;
+                        tryGuestConnect();
+                    }
+                }, 4500);
             }
 
             function handleCellClick(index) {
