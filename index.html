@@ -3,11 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#052e16">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="manifest" href="manifest.json">
     <title>Jungle Goti Strategy (4×4) — Choose Mode</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-    <link rel="manifest" href="manifest.json">
     <script>
         tailwind.config = {
             theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } }
@@ -21,8 +23,6 @@
                 linear-gradient(160deg, #052e16 0%, #022c22 45%, #071912 100%);
             overflow-x: hidden;
         }
-
-        /* Floating Jungle Fireflies */
         .firefly {
             position: fixed;
             width: 5px;
@@ -39,8 +39,6 @@
             0%, 100% { transform: translate(0, 0) scale(0.7); opacity: 0.15; }
             50% { transform: translate(22px, -35px) scale(1.2); opacity: 0.85; }
         }
-
-        /* Jungle Wood & Moss Glass Panels */
         .jungle-panel {
             background: linear-gradient(145deg, rgba(6, 78, 59, 0.62), rgba(2, 44, 34, 0.78));
             backdrop-filter: blur(16px);
@@ -48,29 +46,19 @@
             border: 1px solid rgba(52, 211, 153, 0.22);
             box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(167, 243, 208, 0.12);
         }
-
         .glow-O { filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.8)); }
         .glow-X { filter: drop-shadow(0 0 10px rgba(251, 146, 60, 0.85)); }
-
-        .mode-card {
-            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-        .mode-card:hover {
-            transform: translateY(-2px);
-        }
-
+        .mode-card { transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1); }
+        .mode-card:hover { transform: translateY(-2px); }
         @keyframes slideDown {
             from { opacity: 0; transform: translateY(-8px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        .slide-down {
-            animation: slideDown 0.25s ease-out forwards;
-        }
+        .slide-down { animation: slideDown 0.25s ease-out forwards; }
     </style>
 </head>
 <body class="min-h-screen text-emerald-50 font-sans antialiased flex flex-col items-center justify-center p-5 selection:bg-amber-400/30 relative">
 
-    <!-- Ambient Jungle Fireflies -->
     <div class="firefly" style="top: 12%; left: 10%; animation-delay: 0s;"></div>
     <div class="firefly" style="top: 28%; left: 86%; animation-delay: 1.8s;"></div>
     <div class="firefly" style="top: 68%; left: 14%; animation-delay: 3.2s;"></div>
@@ -137,7 +125,7 @@
                 </svg>
             </a>
 
-            <!-- Mode 3: Player vs Player Online (Expands Create & Join Room directly on index.html!) -->
+            <!-- Mode 3: Player vs Player Online -->
             <div class="jungle-panel rounded-2xl border border-orange-400/35 overflow-hidden transition-all">
                 <button id="toggle-online-btn" type="button" class="w-full text-left p-4 sm:p-5 flex items-center gap-4 group cursor-pointer hover:bg-emerald-900/30 transition-colors">
                     <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-orange-500/20 border border-orange-400/40 flex items-center justify-center shrink-0 text-2xl">
@@ -155,11 +143,9 @@
                     </svg>
                 </button>
 
-                <!-- Inline Create / Join Room Panel (Stays on index.html until Opponent Joins) -->
+                <!-- Inline Create / Join Room Panel -->
                 <div id="online-panel" class="hidden border-t border-emerald-400/20 bg-emerald-950/60 p-4 sm:p-5 slide-down">
-                    <!-- Step 1: Create or Join -->
                     <div id="lobby-choice" class="flex flex-col gap-3.5">
-                        <!-- Mandatory Player Name -->
                         <div>
                             <label for="player-name-input" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">👤 Your Name (Required)</label>
                             <input
@@ -198,7 +184,7 @@
                         <p id="lobby-error" class="hidden text-xs text-center text-orange-300 font-semibold bg-orange-950/60 border border-orange-500/30 rounded-lg py-2 px-3"></p>
                     </div>
 
-                    <!-- Step 2: Waiting Area (Until Friend Joins) -->
+                    <!-- Step 2: Waiting Area -->
                     <div id="lobby-waiting" class="hidden flex flex-col items-center text-center gap-3.5">
                         <div class="w-full bg-emerald-950/90 border border-amber-400/45 rounded-2xl p-3.5">
                             <span class="text-[10px] uppercase tracking-widest text-emerald-300 font-bold">Room Code</span>
@@ -209,6 +195,10 @@
                                 </button>
                             </div>
                         </div>
+
+                        <button id="share-wa-btn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 font-bold text-xs flex items-center justify-center gap-2 cursor-pointer active:scale-95">
+                            📲 Share Room Code on WhatsApp
+                        </button>
 
                         <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-200">
                             <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
@@ -226,10 +216,13 @@
             </div>
         </main>
 
-        <!-- Rules Button -->
-        <footer class="flex justify-center">
+        <!-- Footer: Rules + PWA Install Button -->
+        <footer class="flex items-center justify-center gap-2.5 flex-wrap">
             <button id="rules-btn" type="button" class="jungle-panel hover:border-amber-400/50 text-emerald-100 text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition-all flex items-center gap-2 cursor-pointer active:scale-95">
                 <span>📜</span> How to Play (Rules)
+            </button>
+            <button id="install-pwa-btn" type="button" class="hidden bg-gradient-to-r from-amber-400 to-emerald-400 text-emerald-950 text-xs sm:text-sm font-extrabold px-5 py-2.5 rounded-xl shadow-lg hover:brightness-110 transition-all flex items-center gap-1.5 cursor-pointer active:scale-95">
+                📲 Install App
             </button>
         </footer>
     </div>
@@ -254,11 +247,11 @@
                 </li>
                 <li class="flex gap-2.5">
                     <span class="font-bold text-amber-400 shrink-0">2.</span>
-                    <span><strong class="text-white">Straight Moves Only:</strong> Move 1 step <strong class="text-white">Up, Down, Left, or Right</strong> into an adjacent empty box.</span>
+                    <span><strong class="text-white">Straight Moves Only:</strong> Move 1 step <strong class="text-white">Up, Down, Left, or Right</strong> into an adjacent empty box within <strong class="text-amber-300">20 seconds</strong>.</span>
                 </li>
                 <li class="flex gap-2.5">
                     <span class="font-bold text-amber-400 shrink-0">3.</span>
-                    <span><strong class="text-white">No Diagonal or Stacking:</strong> Cross moves are not allowed and you cannot land on an occupied box.</span>
+                    <span><strong class="text-white">Locked Goti (🔒):</strong> Same goti cannot be moved 3 times in a row.</span>
                 </li>
                 <li class="flex gap-2.5">
                     <span class="font-bold text-amber-400 shrink-0">4.</span>
@@ -272,10 +265,33 @@
     </div>
 
     <script>
+        // --- PWA Service Worker & Install Button ---
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').catch(() => {});
+            });
+        }
+
+        let deferredPrompt = null;
+        const installPwaBtn = document.getElementById('install-pwa-btn');
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            installPwaBtn.classList.remove('hidden');
+        });
+        installPwaBtn.addEventListener('click', async () => {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            const { outcome } = await deferredPrompt.userChoice;
+            if (outcome === 'accepted') installPwaBtn.classList.add('hidden');
+            deferredPrompt = null;
+        });
+        window.addEventListener('appinstalled', () => {
+            installPwaBtn.classList.add('hidden');
+        });
+
         document.addEventListener('DOMContentLoaded', () => {
             const LOBBY_PREFIX = 'goti4x4-lobby-';
-
-            // Robust WebRTC ICE Config (Google STUN + OpenRelay TURN for Laptop/Mobile & Same-WiFi)
             const PEER_CONFIG = {
                 debug: 1,
                 config: {
@@ -283,46 +299,24 @@
                         { urls: 'stun:stun.l.google.com:19302' },
                         { urls: 'stun:stun1.l.google.com:19302' },
                         { urls: 'stun:stun2.l.google.com:19302' },
-                        { urls: 'stun:stun3.l.google.com:19302' },
-                        { urls: 'stun:stun4.l.google.com:19302' },
-                        {
-                            urls: 'turn:openrelay.metered.ca:80',
-                            username: 'openrelayproject',
-                            credential: 'openrelayproject'
-                        },
-                        {
-                            urls: 'turn:openrelay.metered.ca:443',
-                            username: 'openrelayproject',
-                            credential: 'openrelayproject'
-                        },
-                        {
-                            urls: 'turn:openrelay.metered.ca:443?transport=tcp',
-                            username: 'openrelayproject',
-                            credential: 'openrelayproject'
-                        }
+                        { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+                        { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+                        { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' }
                     ]
                 }
             };
 
-            let guestPingTimer = null;
-            let joinTimeout = null;
-            let peer = null;
-            let conn = null;
-            let currentCode = '';
-            let redirected = false;
+            let guestPingTimer = null, joinTimeout = null, peer = null, conn = null, currentCode = '', redirected = false;
 
-            // Rules Modal
             const rulesBtn = document.getElementById('rules-btn');
             const rulesModal = document.getElementById('rules-modal');
             const closeRulesBtn = document.getElementById('close-rules-btn');
             const gotItBtn = document.getElementById('got-it-btn');
-
             rulesBtn.addEventListener('click', () => rulesModal.classList.remove('hidden'));
             closeRulesBtn.addEventListener('click', () => rulesModal.classList.add('hidden'));
             gotItBtn.addEventListener('click', () => rulesModal.classList.add('hidden'));
             rulesModal.addEventListener('click', (e) => { if (e.target === rulesModal) rulesModal.classList.add('hidden'); });
 
-            // Inline Online Lobby Elements
             const toggleOnlineBtn = document.getElementById('toggle-online-btn');
             const onlinePanel = document.getElementById('online-panel');
             const onlineChevron = document.getElementById('online-chevron');
@@ -335,6 +329,7 @@
             const lobbyError = document.getElementById('lobby-error');
             const roomCodeDisplay = document.getElementById('room-code-display');
             const copyCodeBtn = document.getElementById('copy-code-btn');
+            const shareWaBtn = document.getElementById('share-wa-btn');
             const waitingStatusText = document.getElementById('waiting-status-text');
             const cancelRoomBtn = document.getElementById('cancel-room-btn');
 
@@ -371,7 +366,6 @@
                 window.location.href = `online.html?${q}`;
             }
 
-            // Toggle inline Create/Join panel right on index.html
             toggleOnlineBtn.addEventListener('click', () => {
                 const isHidden = onlinePanel.classList.contains('hidden');
                 if (isHidden) {
@@ -387,18 +381,16 @@
 
             cancelRoomBtn.addEventListener('click', cleanupLobby);
 
-            // HOST: Create Room (Name Required) & Wait until Friend Joins with their Name
+            shareWaBtn.addEventListener('click', () => {
+                if (!currentCode) return;
+                const text = `🌴 Join my Jungle Goti 4×4 Live Match!\n🔑 Room Code: *${currentCode}*\n🎮 Play here: ${window.location.href}`;
+                window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+            });
+
             createRoomBtn.addEventListener('click', () => {
                 const hostName = playerNameInput.value.trim();
-                if (hostName.length < 1) {
-                    showError('Please enter your name before creating a room!');
-                    playerNameInput.focus();
-                    return;
-                }
-                if (typeof Peer === 'undefined') {
-                    showError('Internet connection required for Online Mode.');
-                    return;
-                }
+                if (hostName.length < 1) { showError('Please enter your name before creating a room!'); playerNameInput.focus(); return; }
+                if (typeof Peer === 'undefined') { showError('Internet connection required for Online Mode.'); return; }
                 cleanupLobby();
                 currentCode = generateCode();
                 roomCodeDisplay.textContent = currentCode;
@@ -407,15 +399,10 @@
                 lobbyWaiting.classList.remove('hidden');
 
                 peer = new Peer(LOBBY_PREFIX + currentCode, PEER_CONFIG);
-
-                peer.on('open', () => {
-                    waitingStatusText.textContent = `Waiting for opponent to join (${hostName})...`;
-                });
-
+                peer.on('open', () => { waitingStatusText.textContent = `Waiting for opponent to join (${hostName})...`; });
                 peer.on('connection', (incoming) => {
                     conn = incoming;
                     waitingStatusText.textContent = 'Friend joined! Syncing names...';
-
                     conn.on('data', (data) => {
                         if (data && data.type === 'GUEST_READY') {
                             const guestName = (data.name || 'Player 2').trim();
@@ -425,31 +412,15 @@
                         }
                     });
                 });
-
-                peer.on('error', (err) => {
-                    cleanupLobby();
-                    showError('Room create error (' + err.type + '). Please try again.');
-                });
+                peer.on('error', (err) => { cleanupLobby(); showError('Room create error (' + err.type + '). Please try again.'); });
             });
 
-            // GUEST: Join Room (Name + Code Required) & Wait for Host Start
             function handleJoin() {
                 const guestName = playerNameInput.value.trim();
-                if (guestName.length < 1) {
-                    showError('Please enter your name before joining a room!');
-                    playerNameInput.focus();
-                    return;
-                }
+                if (guestName.length < 1) { showError('Please enter your name before joining a room!'); playerNameInput.focus(); return; }
                 const code = joinRoomInput.value.trim().toUpperCase();
-                if (code.length < 4) {
-                    showError('Please enter a valid 5-letter Room Code.');
-                    joinRoomInput.focus();
-                    return;
-                }
-                if (typeof Peer === 'undefined') {
-                    showError('Internet connection required for Online Mode.');
-                    return;
-                }
+                if (code.length < 4) { showError('Please enter a valid 5-letter Room Code.'); joinRoomInput.focus(); return; }
+                if (typeof Peer === 'undefined') { showError('Internet connection required for Online Mode.'); return; }
                 cleanupLobby();
                 currentCode = code;
                 roomCodeDisplay.textContent = code;
@@ -458,24 +429,16 @@
                 lobbyWaiting.classList.remove('hidden');
 
                 peer = new Peer(undefined, PEER_CONFIG);
-
                 peer.on('open', () => {
                     waitingStatusText.textContent = 'Joining room ' + code + '...';
                     conn = peer.connect(LOBBY_PREFIX + code, { reliable: true, serialization: 'json' });
-
-                    const sendReady = () => {
-                        if (conn && conn.open) {
-                            try { conn.send({ type: 'GUEST_READY', name: guestName }); } catch (e) {}
-                        }
-                    };
-
+                    const sendReady = () => { if (conn && conn.open) { try { conn.send({ type: 'GUEST_READY', name: guestName }); } catch (e) {} } };
                     conn.on('open', () => {
                         if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
                         waitingStatusText.textContent = 'Connected! Starting match...';
                         sendReady();
                         guestPingTimer = setInterval(sendReady, 700);
                     });
-
                     conn.on('data', (data) => {
                         if (data && data.type === 'START_GAME') {
                             if (guestPingTimer) { clearInterval(guestPingTimer); guestPingTimer = null; }
@@ -485,7 +448,6 @@
                             setTimeout(() => goToOnlineGame(code, 'X', hostName, guestName), 450);
                         }
                     });
-
                     joinTimeout = setTimeout(() => {
                         if (!redirected && (!conn || !conn.open)) {
                             cleanupLobby();
@@ -493,23 +455,17 @@
                         }
                     }, 15000);
                 });
-
                 peer.on('error', (err) => {
                     cleanupLobby();
-                    showError(err.type === 'peer-unavailable'
-                        ? 'Room not found! Room code sahi check karein.'
-                        : 'Connection failed (' + err.type + '). Try again.');
+                    showError(err.type === 'peer-unavailable' ? 'Room not found! Room code sahi check karein.' : 'Connection failed (' + err.type + '). Try again.');
                 });
             }
 
             joinRoomBtn.addEventListener('click', handleJoin);
             joinRoomInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleJoin(); });
-
             copyCodeBtn.addEventListener('click', () => {
                 if (!currentCode) return;
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(currentCode);
-                }
+                if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(currentCode);
                 copyCodeBtn.textContent = 'Copied!';
                 setTimeout(() => { copyCodeBtn.textContent = 'Copy'; }, 1500);
             });
