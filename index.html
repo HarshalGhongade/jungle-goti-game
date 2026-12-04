@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jungle Goti Strategy (4×4) — Choose Mode</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } }
+        }
+    </script>
+    <style>
+        body {
+            background:
+                radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.22) 0%, transparent 45%),
+                radial-gradient(circle at 85% 90%, rgba(245, 158, 11, 0.16) 0%, transparent 45%),
+                linear-gradient(160deg, #052e16 0%, #022c22 45%, #071912 100%);
+            overflow-x: hidden;
+        }
+
+        /* Floating Jungle Fireflies */
+        .firefly {
+            position: fixed;
+            width: 5px;
+            height: 5px;
+            border-radius: 9999px;
+            background: #fde047;
+            box-shadow: 0 0 12px 3px rgba(253, 224, 71, 0.65);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 0;
+            animation: floatFirefly 8s ease-in-out infinite;
+        }
+        @keyframes floatFirefly {
+            0%, 100% { transform: translate(0, 0) scale(0.7); opacity: 0.15; }
+            50% { transform: translate(22px, -35px) scale(1.2); opacity: 0.85; }
+        }
+
+        /* Jungle Wood & Moss Glass Panels */
+        .jungle-panel {
+            background: linear-gradient(145deg, rgba(6, 78, 59, 0.62), rgba(2, 44, 34, 0.78));
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(52, 211, 153, 0.22);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(167, 243, 208, 0.12);
+        }
+
+        .glow-O { filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.8)); }
+        .glow-X { filter: drop-shadow(0 0 10px rgba(251, 146, 60, 0.85)); }
+
+        .mode-card {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .mode-card:hover {
+            transform: translateY(-2px);
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-down {
+            animation: slideDown 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-emerald-50 font-sans antialiased flex flex-col items-center justify-center p-5 selection:bg-amber-400/30 relative">
+
+    <!-- Ambient Jungle Fireflies -->
+    <div class="firefly" style="top: 12%; left: 10%; animation-delay: 0s;"></div>
+    <div class="firefly" style="top: 28%; left: 86%; animation-delay: 1.8s;"></div>
+    <div class="firefly" style="top: 68%; left: 14%; animation-delay: 3.2s;"></div>
+    <div class="firefly" style="top: 82%; left: 82%; animation-delay: 0.9s;"></div>
+    <div class="firefly" style="top: 48%; left: 92%; animation-delay: 4.1s;"></div>
+
+    <div class="w-full max-w-md flex flex-col gap-5 relative z-10">
+        <!-- Jungle Brand Header -->
+        <header class="text-center flex flex-col items-center">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-900/70 border border-amber-400/35 text-amber-300 text-[11px] font-bold uppercase tracking-widest mb-3 shadow">
+                <span>🌴</span> Wild Board Arena <span>🌴</span>
+            </div>
+            <div class="flex items-center justify-center gap-3 mb-2">
+                <span class="w-11 h-11 rounded-2xl jungle-panel flex items-center justify-center border border-emerald-400/40">
+                    <svg class="w-6 h-6 text-emerald-400 glow-O" viewBox="0 0 64 64" fill="none">
+                        <circle cx="32" cy="32" r="20" stroke="currentColor" stroke-width="7"/>
+                    </svg>
+                </span>
+                <span class="w-11 h-11 rounded-2xl jungle-panel flex items-center justify-center border border-orange-400/40">
+                    <svg class="w-6 h-6 text-orange-400 glow-X" viewBox="0 0 64 64" fill="none">
+                        <path d="M16 16L48 48M48 16L16 48" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+                    </svg>
+                </span>
+            </div>
+            <h1 class="text-3xl sm:text-4xl font-black tracking-tight bg-gradient-to-r from-emerald-300 via-amber-200 to-orange-300 bg-clip-text text-transparent">
+                Jungle Goti <span class="text-amber-300/80 font-bold text-2xl">(4×4)</span>
+            </h1>
+            <p class="text-xs sm:text-sm text-emerald-200/75 mt-1">Select your adventure mode to begin</p>
+        </header>
+
+        <!-- 3 Game Mode Cards -->
+        <main class="flex flex-col gap-3.5">
+            <!-- Mode 1: Player vs Player Offline -->
+            <a href="offline.html" class="mode-card jungle-panel hover:border-emerald-400/60 rounded-2xl p-4 sm:p-5 flex items-center gap-4 group">
+                <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0 text-2xl">
+                    👥
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-base sm:text-lg font-extrabold text-white group-hover:text-emerald-300 transition-colors">Player vs Player</h2>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">Offline</span>
+                    </div>
+                    <p class="text-xs text-emerald-200/75 mt-0.5">Play face-to-face on one device</p>
+                </div>
+                <svg class="w-5 h-5 text-emerald-400/60 group-hover:text-emerald-300 group-hover:translate-x-1 transition-all shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+            </a>
+
+            <!-- Mode 2: Player vs Computer -->
+            <a href="computer.html" class="mode-card jungle-panel hover:border-amber-400/60 rounded-2xl p-4 sm:p-5 flex items-center gap-4 group">
+                <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0 text-2xl">
+                    🦁
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-2">
+                        <h2 class="text-base sm:text-lg font-extrabold text-white group-hover:text-amber-300 transition-colors">Player vs Computer</h2>
+                        <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/35">Smart AI</span>
+                    </div>
+                    <p class="text-xs text-emerald-200/75 mt-0.5">Battle the Jungle AI (Easy, Medium, Hard)</p>
+                </div>
+                <svg class="w-5 h-5 text-emerald-400/60 group-hover:text-amber-300 group-hover:translate-x-1 transition-all shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                </svg>
+            </a>
+
+            <!-- Mode 3: Player vs Player Online (Expands Create & Join Room directly on index.html!) -->
+            <div class="jungle-panel rounded-2xl border border-orange-400/35 overflow-hidden transition-all">
+                <button id="toggle-online-btn" type="button" class="w-full text-left p-4 sm:p-5 flex items-center gap-4 group cursor-pointer hover:bg-emerald-900/30 transition-colors">
+                    <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-orange-500/20 border border-orange-400/40 flex items-center justify-center shrink-0 text-2xl">
+                        🌐
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-base sm:text-lg font-extrabold text-white group-hover:text-orange-300 transition-colors">Player vs Player Online</h2>
+                            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-400/35">Live</span>
+                        </div>
+                        <p class="text-xs text-emerald-200/75 mt-0.5">Create room or join with code right here</p>
+                    </div>
+                    <svg id="online-chevron" class="w-5 h-5 text-orange-300 transition-transform duration-200 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                    </svg>
+                </button>
+
+                <!-- Inline Create / Join Room Panel (Stays on index.html until Opponent Joins) -->
+                <div id="online-panel" class="hidden border-t border-emerald-400/20 bg-emerald-950/60 p-4 sm:p-5 slide-down">
+                    <!-- Step 1: Create or Join -->
+                    <div id="lobby-choice" class="flex flex-col gap-3.5">
+                        <!-- Mandatory Player Name -->
+                        <div>
+                            <label for="player-name-input" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1.5">👤 Your Name (Required)</label>
+                            <input
+                                id="player-name-input"
+                                type="text"
+                                maxlength="16"
+                                placeholder="Enter your name..."
+                                autocomplete="off"
+                                class="w-full bg-emerald-950/95 border border-amber-400/45 focus:border-amber-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white placeholder-emerald-500/60 focus:outline-none"
+                            />
+                        </div>
+                        <button id="create-room-btn" type="button" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 hover:brightness-110 text-emerald-950 font-extrabold text-sm shadow-lg transition-all cursor-pointer active:scale-95">
+                            🌴 + Create New Room
+                        </button>
+
+                        <div class="flex items-center gap-3 text-[11px] text-emerald-300/70 font-bold">
+                            <div class="h-px bg-emerald-500/25 flex-1"></div>
+                            <span>OR JOIN FRIEND</span>
+                            <div class="h-px bg-emerald-500/25 flex-1"></div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <input
+                                id="join-room-input"
+                                type="text"
+                                maxlength="6"
+                                placeholder="ROOM CODE"
+                                autocomplete="off"
+                                class="w-full min-w-0 bg-emerald-950/95 border border-emerald-500/40 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm font-extrabold uppercase tracking-widest text-white placeholder-emerald-500/60 focus:outline-none"
+                            />
+                            <button id="join-room-btn" type="button" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 text-emerald-950 font-extrabold text-sm shadow-lg transition-all cursor-pointer active:scale-95 shrink-0">
+                                Join
+                            </button>
+                        </div>
+
+                        <p id="lobby-error" class="hidden text-xs text-center text-orange-300 font-semibold bg-orange-950/60 border border-orange-500/30 rounded-lg py-2 px-3"></p>
+                    </div>
+
+                    <!-- Step 2: Waiting Area (Until Friend Joins) -->
+                    <div id="lobby-waiting" class="hidden flex flex-col items-center text-center gap-3.5">
+                        <div class="w-full bg-emerald-950/90 border border-amber-400/45 rounded-2xl p-3.5">
+                            <span class="text-[10px] uppercase tracking-widest text-emerald-300 font-bold">Room Code</span>
+                            <div class="flex items-center justify-center gap-2.5 mt-1">
+                                <span id="room-code-display" class="text-2xl sm:text-3xl font-black tracking-[0.2em] text-amber-300 font-mono">-----</span>
+                                <button id="copy-code-btn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-800 hover:bg-emerald-700 text-emerald-100 text-xs font-bold cursor-pointer active:scale-95">
+                                    Copy
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-200">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
+                            <span id="waiting-status-text">Waiting for friend to join...</span>
+                        </div>
+                        <p class="text-[11px] text-emerald-200/75">
+                            Jaise hi aapka friend code daalkar join karega, dono automatically game me enter ho jayenge.
+                        </p>
+
+                        <button id="cancel-room-btn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-900/70 hover:bg-red-950/80 text-orange-200 border border-orange-500/35 font-bold text-xs cursor-pointer active:scale-95">
+                            Cancel Room
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Rules Button -->
+        <footer class="flex justify-center">
+            <button id="rules-btn" type="button" class="jungle-panel hover:border-amber-400/50 text-emerald-100 text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl transition-all flex items-center gap-2 cursor-pointer active:scale-95">
+                <span>📜</span> How to Play (Rules)
+            </button>
+        </footer>
+    </div>
+
+    <!-- Jungle Rules Modal -->
+    <div id="rules-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="jungle-panel rounded-3xl max-w-sm w-full p-6 border border-amber-400/35">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-extrabold text-amber-300 flex items-center gap-2">
+                    <span>🌿</span> Jungle Goti Rules
+                </h2>
+                <button id="close-rules-btn" type="button" class="text-emerald-200 hover:text-white p-1 rounded-lg cursor-pointer" aria-label="Close rules">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <ul class="space-y-3 text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+                <li class="flex gap-2.5">
+                    <span class="font-bold text-amber-400 shrink-0">1.</span>
+                    <span><strong class="text-white">Pre-Set Start:</strong> All 8 gotis start in a cross — <strong class="text-emerald-300">Jade O</strong> on one diagonal and <strong class="text-orange-300">Fire X</strong> on the other.</span>
+                </li>
+                <li class="flex gap-2.5">
+                    <span class="font-bold text-amber-400 shrink-0">2.</span>
+                    <span><strong class="text-white">Straight Moves Only:</strong> Move 1 step <strong class="text-white">Up, Down, Left, or Right</strong> into an adjacent empty box.</span>
+                </li>
+                <li class="flex gap-2.5">
+                    <span class="font-bold text-amber-400 shrink-0">3.</span>
+                    <span><strong class="text-white">No Diagonal or Stacking:</strong> Cross moves are not allowed and you cannot land on an occupied box.</span>
+                </li>
+                <li class="flex gap-2.5">
+                    <span class="font-bold text-amber-400 shrink-0">4.</span>
+                    <span><strong class="text-white">How to Win:</strong> Align all 4 of your gotis in a straight <strong class="text-amber-300">Horizontal Row</strong> or <strong class="text-amber-300">Vertical Column</strong>!</span>
+                </li>
+            </ul>
+            <button id="got-it-btn" type="button" class="mt-6 w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-emerald-950 font-extrabold text-sm shadow-lg cursor-pointer active:scale-95">
+                Got it! Let's Play 🌴
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const LOBBY_PREFIX = 'goti4x4-lobby-';
+            let peer = null;
+            let conn = null;
+            let currentCode = '';
+            let redirected = false;
+
+            // Rules Modal
+            const rulesBtn = document.getElementById('rules-btn');
+            const rulesModal = document.getElementById('rules-modal');
+            const closeRulesBtn = document.getElementById('close-rules-btn');
+            const gotItBtn = document.getElementById('got-it-btn');
+
+            rulesBtn.addEventListener('click', () => rulesModal.classList.remove('hidden'));
+            closeRulesBtn.addEventListener('click', () => rulesModal.classList.add('hidden'));
+            gotItBtn.addEventListener('click', () => rulesModal.classList.add('hidden'));
+            rulesModal.addEventListener('click', (e) => { if (e.target === rulesModal) rulesModal.classList.add('hidden'); });
+
+            // Inline Online Lobby Elements
+            const toggleOnlineBtn = document.getElementById('toggle-online-btn');
+            const onlinePanel = document.getElementById('online-panel');
+            const onlineChevron = document.getElementById('online-chevron');
+            const lobbyChoice = document.getElementById('lobby-choice');
+            const lobbyWaiting = document.getElementById('lobby-waiting');
+            const playerNameInput = document.getElementById('player-name-input');
+            const createRoomBtn = document.getElementById('create-room-btn');
+            const joinRoomInput = document.getElementById('join-room-input');
+            const joinRoomBtn = document.getElementById('join-room-btn');
+            const lobbyError = document.getElementById('lobby-error');
+            const roomCodeDisplay = document.getElementById('room-code-display');
+            const copyCodeBtn = document.getElementById('copy-code-btn');
+            const waitingStatusText = document.getElementById('waiting-status-text');
+            const cancelRoomBtn = document.getElementById('cancel-room-btn');
+
+            function showError(msg) {
+                lobbyError.textContent = msg;
+                lobbyError.classList.remove('hidden');
+            }
+
+            function cleanupLobby() {
+                redirected = false;
+                if (conn) { try { conn.close(); } catch (e) {} conn = null; }
+                if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+                currentCode = '';
+                lobbyChoice.classList.remove('hidden');
+                lobbyWaiting.classList.add('hidden');
+                lobbyError.classList.add('hidden');
+            }
+
+            function generateCode() {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+                let code = '';
+                for (let i = 0; i < 5; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
+                return code;
+            }
+
+            function goToOnlineGame(code, role, p1Name, p2Name) {
+                if (redirected) return;
+                redirected = true;
+                try { if (conn) conn.close(); } catch (e) {}
+                try { if (peer) peer.destroy(); } catch (e) {}
+                const q = `room=${encodeURIComponent(code)}&role=${role}&p1=${encodeURIComponent(p1Name)}&p2=${encodeURIComponent(p2Name)}`;
+                window.location.href = `online.html?${q}`;
+            }
+
+            // Toggle inline Create/Join panel right on index.html
+            toggleOnlineBtn.addEventListener('click', () => {
+                const isHidden = onlinePanel.classList.contains('hidden');
+                if (isHidden) {
+                    onlinePanel.classList.remove('hidden');
+                    onlineChevron.classList.add('rotate-180');
+                    playerNameInput.focus();
+                } else {
+                    cleanupLobby();
+                    onlinePanel.classList.add('hidden');
+                    onlineChevron.classList.remove('rotate-180');
+                }
+            });
+
+            cancelRoomBtn.addEventListener('click', cleanupLobby);
+
+            // HOST: Create Room (Name Required) & Wait until Friend Joins with their Name
+            createRoomBtn.addEventListener('click', () => {
+                const hostName = playerNameInput.value.trim();
+                if (hostName.length < 1) {
+                    showError('Please enter your name before creating a room!');
+                    playerNameInput.focus();
+                    return;
+                }
+                if (typeof Peer === 'undefined') {
+                    showError('Internet connection required for Online Mode.');
+                    return;
+                }
+                cleanupLobby();
+                currentCode = generateCode();
+                roomCodeDisplay.textContent = currentCode;
+                waitingStatusText.textContent = 'Creating Jungle Room...';
+                lobbyChoice.classList.add('hidden');
+                lobbyWaiting.classList.remove('hidden');
+
+                peer = new Peer(LOBBY_PREFIX + currentCode);
+
+                peer.on('open', () => {
+                    waitingStatusText.textContent = `Waiting for opponent to join (${hostName})...`;
+                });
+
+                peer.on('connection', (incoming) => {
+                    conn = incoming;
+                    waitingStatusText.textContent = 'Friend joined! Syncing names...';
+
+                    conn.on('data', (data) => {
+                        if (data && data.type === 'GUEST_READY') {
+                            const guestName = (data.name || 'Player 2').trim();
+                            waitingStatusText.textContent = `${hostName} vs ${guestName} — Starting!`;
+                            try { conn.send({ type: 'START_GAME', room: currentCode, hostName, guestName }); } catch (e) {}
+                            setTimeout(() => goToOnlineGame(currentCode, 'O', hostName, guestName), 350);
+                        }
+                    });
+                });
+
+                peer.on('error', (err) => {
+                    cleanupLobby();
+                    showError('Room create error (' + err.type + '). Please try again.');
+                });
+            });
+
+            // GUEST: Join Room (Name + Code Required) & Wait for Host Start
+            function handleJoin() {
+                const guestName = playerNameInput.value.trim();
+                if (guestName.length < 1) {
+                    showError('Please enter your name before joining a room!');
+                    playerNameInput.focus();
+                    return;
+                }
+                const code = joinRoomInput.value.trim().toUpperCase();
+                if (code.length < 4) {
+                    showError('Please enter a valid 5-letter Room Code.');
+                    joinRoomInput.focus();
+                    return;
+                }
+                if (typeof Peer === 'undefined') {
+                    showError('Internet connection required for Online Mode.');
+                    return;
+                }
+                cleanupLobby();
+                currentCode = code;
+                roomCodeDisplay.textContent = code;
+                waitingStatusText.textContent = 'Connecting to friend...';
+                lobbyChoice.classList.add('hidden');
+                lobbyWaiting.classList.remove('hidden');
+
+                peer = new Peer();
+
+                peer.on('open', () => {
+                    conn = peer.connect(LOBBY_PREFIX + code, { reliable: true });
+
+                    conn.on('open', () => {
+                        waitingStatusText.textContent = 'Connected! Sending your name...';
+                        try { conn.send({ type: 'GUEST_READY', name: guestName }); } catch (e) {}
+                    });
+
+                    conn.on('data', (data) => {
+                        if (data && data.type === 'START_GAME') {
+                            const hostName = (data.hostName || 'Player 1').trim();
+                            waitingStatusText.textContent = `${hostName} vs ${guestName} — Starting!`;
+                            setTimeout(() => goToOnlineGame(code, 'X', hostName, guestName), 550);
+                        }
+                    });
+                });
+
+                peer.on('error', (err) => {
+                    cleanupLobby();
+                    showError(err.type === 'peer-unavailable'
+                        ? 'Room not found! Room code sahi check karein.'
+                        : 'Connection failed (' + err.type + '). Try again.');
+                });
+            }
+
+            joinRoomBtn.addEventListener('click', handleJoin);
+            joinRoomInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleJoin(); });
+
+            copyCodeBtn.addEventListener('click', () => {
+                if (!currentCode) return;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(currentCode);
+                }
+                copyCodeBtn.textContent = 'Copied!';
+                setTimeout(() => { copyCodeBtn.textContent = 'Copy'; }, 1500);
+            });
+        });
+    </script>
+</body>
+</html>

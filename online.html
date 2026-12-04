@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jungle Goti (4×4) — Live Online Match</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } }
+        }
+    </script>
+    <style>
+
+        body {
+            background:
+                radial-gradient(circle at 15% 10%, rgba(16, 185, 129, 0.22) 0%, transparent 45%),
+                radial-gradient(circle at 85% 90%, rgba(245, 158, 11, 0.16) 0%, transparent 45%),
+                linear-gradient(160deg, #052e16 0%, #022c22 45%, #071912 100%);
+            overflow-x: hidden;
+        }
+
+        /* Floating Jungle Fireflies */
+        .firefly {
+            position: fixed;
+            width: 5px;
+            height: 5px;
+            border-radius: 9999px;
+            background: #fde047;
+            box-shadow: 0 0 12px 3px rgba(253, 224, 71, 0.65);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 0;
+            animation: floatFirefly 8s ease-in-out infinite;
+        }
+        @keyframes floatFirefly {
+            0%, 100% { transform: translate(0, 0) scale(0.7); opacity: 0.15; }
+            50% { transform: translate(22px, -35px) scale(1.2); opacity: 0.85; }
+        }
+
+        /* Jungle Wood & Moss Glass Panels */
+        .jungle-panel {
+            background: linear-gradient(145deg, rgba(6, 78, 59, 0.62), rgba(2, 44, 34, 0.78));
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(52, 211, 153, 0.22);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(167, 243, 208, 0.12);
+        }
+
+        .wood-board {
+            background: linear-gradient(145deg, #3b2314 0%, #27160c 50%, #1c1008 100%);
+            border: 3px solid #784824;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65), inset 0 0 18px rgba(0, 0, 0, 0.7);
+        }
+
+        .jungle-cell {
+            background: linear-gradient(145deg, rgba(6, 78, 59, 0.75), rgba(4, 47, 36, 0.92));
+            border: 1.5px solid rgba(110, 231, 183, 0.2);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .jungle-cell:hover:not(.cell-disabled) {
+            background: linear-gradient(145deg, rgba(16, 185, 129, 0.3), rgba(6, 78, 59, 0.95));
+            border-color: rgba(251, 191, 36, 0.65);
+            transform: translateY(-1px);
+        }
+
+        @keyframes piecePop {
+            0% { transform: scale(0.55); opacity: 0.2; }
+            70% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .piece-moved {
+            animation: piecePop 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        @keyframes targetPulse {
+            0%, 100% { transform: scale(0.8); opacity: 0.55; }
+            50% { transform: scale(1.22); opacity: 1; }
+        }
+        .valid-target-dot {
+            animation: targetPulse 1.2s ease-in-out infinite;
+        }
+
+        @keyframes winGlowO {
+            0%, 100% { box-shadow: 0 0 16px rgba(52, 211, 153, 0.6), inset 0 0 14px rgba(52, 211, 153, 0.35); }
+            50% { box-shadow: 0 0 30px rgba(52, 211, 153, 0.95), inset 0 0 22px rgba(52, 211, 153, 0.55); }
+        }
+        @keyframes winGlowX {
+            0%, 100% { box-shadow: 0 0 16px rgba(251, 146, 60, 0.6), inset 0 0 14px rgba(251, 146, 60, 0.35); }
+            50% { box-shadow: 0 0 30px rgba(251, 146, 60, 0.95), inset 0 0 22px rgba(251, 146, 60, 0.55); }
+        }
+
+        .win-cell-O {
+            border-color: #34d399 !important;
+            background: rgba(6, 95, 70, 0.85) !important;
+            animation: winGlowO 1.4s ease-in-out infinite;
+        }
+        .win-cell-X {
+            border-color: #fb923c !important;
+            background: rgba(124, 45, 18, 0.85) !important;
+            animation: winGlowX 1.4s ease-in-out infinite;
+        }
+
+        .glow-O { filter: drop-shadow(0 0 10px rgba(52, 211, 153, 0.8)); }
+        .glow-X { filter: drop-shadow(0 0 10px rgba(251, 146, 60, 0.85)); }
+
+        .selected-O {
+            border-color: #34d399 !important;
+            background: rgba(16, 185, 129, 0.35) !important;
+            box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.45), 0 0 18px rgba(52, 211, 153, 0.35);
+        }
+        .selected-X {
+            border-color: #fb923c !important;
+            background: rgba(234, 88, 12, 0.35) !important;
+            box-shadow: 0 0 0 2px rgba(251, 146, 60, 0.45), 0 0 18px rgba(251, 146, 60, 0.35);
+        }
+
+        @keyframes popBanner {
+            0% { transform: scale(0.75); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .congrats-pop {
+            animation: popBanner 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+    
+        /* Rich Carved Jungle Wood Board & Leaf Accents */
+        .wood-board {
+            background:
+                radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.12), transparent 50%),
+                linear-gradient(145deg, #4a2c16 0%, #2e1a0c 50%, #1a0f07 100%);
+            border: 3px solid #925728;
+            box-shadow:
+                0 20px 45px rgba(0, 0, 0, 0.72),
+                inset 0 2px 4px rgba(251, 191, 36, 0.2),
+                inset 0 0 22px rgba(0, 0, 0, 0.8);
+            position: relative;
+        }
+        .wood-board::before {
+            content: '🌿';
+            position: absolute;
+            top: -12px;
+            left: 12px;
+            font-size: 20px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+            pointer-events: none;
+        }
+        .wood-board::after {
+            content: '🍃';
+            position: absolute;
+            bottom: -12px;
+            right: 12px;
+            font-size: 20px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+            pointer-events: none;
+        }
+
+    </style>
+</head>
+<body class="min-h-screen text-emerald-50 font-sans antialiased flex flex-col items-center justify-center p-4 sm:p-6 selection:bg-amber-400/30 relative">
+
+    <!-- Ambient Jungle Fireflies -->
+    <div class="firefly" style="top: 12%; left: 10%; animation-delay: 0s;"></div>
+    <div class="firefly" style="top: 28%; left: 86%; animation-delay: 1.8s;"></div>
+    <div class="firefly" style="top: 68%; left: 14%; animation-delay: 3.2s;"></div>
+    <div class="firefly" style="top: 82%; left: 82%; animation-delay: 0.9s;"></div>
+    <div class="firefly" style="top: 48%; left: 92%; animation-delay: 4.1s;"></div>
+
+
+    <div class="w-full max-w-md flex flex-col gap-3.5 relative z-10">
+        <!-- Header (No Create/Join UI — Direct Match Info) -->
+        <header class="flex items-center justify-between gap-2 px-1">
+            <div class="flex items-center gap-2.5">
+                <a href="index.html" class="jungle-panel hover:border-amber-400/50 text-emerald-100 p-2 rounded-xl transition-all active:scale-95" aria-label="Exit to Menu" title="Exit to Menu">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                </a>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-black tracking-tight bg-gradient-to-r from-emerald-300 via-amber-200 to-orange-300 bg-clip-text text-transparent">
+                        🌐 Live Jungle Match
+                    </h1>
+                    <div class="flex items-center gap-2 text-[11px]">
+                        <span class="text-amber-300 font-bold">Room: <span id="room-badge" class="font-mono">-----</span></span>
+                        <span id="conn-dot" class="text-amber-300 font-semibold">● Connecting...</span>
+                    </div>
+                </div>
+            </div>
+            <button id="rules-btn" type="button" class="jungle-panel hover:border-amber-400/50 text-emerald-100 text-xs font-bold px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer active:scale-95">
+                <span>📜</span> Rules
+            </button>
+        </header>
+
+        <!-- Match VS Banner + Free Fire Style Voice Chat Bar -->
+        <section class="jungle-panel rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+                <div class="text-[10px] uppercase tracking-widest text-amber-300/80 font-bold">Matchup</div>
+                <div id="vs-banner" class="text-xs sm:text-sm font-black text-white truncate">Player O vs Player X</div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+                <button id="mic-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-400/35 text-emerald-200 text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 transition-all" title="Toggle Mic">
+                    <span id="mic-icon">🎙️</span>
+                    <span id="mic-text">Mic Off</span>
+                </button>
+                <button id="speaker-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 transition-all" title="Toggle Speaker">
+                    <span id="speaker-icon">🔊</span>
+                </button>
+            </div>
+            <audio id="remote-audio" autoplay playsinline></audio>
+        </section>
+
+        <!-- Scoreboard -->
+        <section class="jungle-panel rounded-2xl p-3 sm:p-3.5 grid grid-cols-3 items-center gap-2">
+            <div id="card-O" class="rounded-xl p-2 text-center transition-all duration-300 border border-transparent">
+                <div class="flex items-center justify-center gap-1.5">
+                    <span class="inline-block w-3 h-3 rounded-full border-2 border-emerald-400 glow-O"></span>
+                    <span id="label-O" class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Player O</span>
+                </div>
+                <div id="score-O" class="text-2xl font-black text-white mt-0.5">0</div>
+                <div class="text-[10px] text-emerald-200/70 font-medium">Wins</div>
+            </div>
+
+            <div class="flex flex-col items-center justify-center text-center">
+                <span class="text-[10px] uppercase tracking-widest text-amber-300/80 font-bold mb-1">Active Turn</span>
+                <div id="turn-pill" class="px-3 py-1 rounded-full text-xs font-extrabold tracking-wide transition-all duration-300 border">Player O</div>
+                <div class="mt-1.5 flex items-center gap-1 text-[11px] text-emerald-200/80 font-medium">
+                    <span>Moves:</span>
+                    <span id="move-counter" class="text-amber-300 font-extrabold">0</span>
+                </div>
+            </div>
+
+            <div id="card-X" class="rounded-xl p-2 text-center transition-all duration-300 border border-transparent">
+                <div class="flex items-center justify-center gap-1.5">
+                    <span class="text-xs font-black text-orange-400 glow-X leading-none">✕</span>
+                    <span id="label-X" class="text-xs font-extrabold uppercase tracking-wider text-orange-300">Player X</span>
+                </div>
+                <div id="score-X" class="text-2xl font-black text-white mt-0.5">0</div>
+                <div class="text-[10px] text-emerald-200/70 font-medium">Wins</div>
+            </div>
+        </section>
+
+        <!-- Status Bar -->
+        <div id="status-bar" class="jungle-panel rounded-xl px-4 py-2.5 text-center text-xs sm:text-sm font-semibold text-emerald-100">
+            Connecting to your friend...
+        </div>
+
+        <!-- 4x4 Wooden Jungle Board -->
+        <main class="wood-board rounded-3xl p-3.5 sm:p-4">
+            <div id="board" class="grid grid-cols-4 grid-rows-4 gap-2 sm:gap-3 aspect-square w-full" role="grid" aria-label="4x4 Jungle Goti Board"></div>
+        </main>
+
+        <!-- Footer Buttons -->
+        <footer class="grid grid-cols-2 gap-3">
+            <button id="reset-board-btn" type="button" class="jungle-panel hover:border-amber-400/50 text-emerald-100 font-bold text-sm py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-95">
+                🔄 Restart Match
+            </button>
+            <a href="index.html" class="jungle-panel hover:border-orange-400/50 text-orange-200 font-bold text-sm py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 active:scale-95">
+                🚪 Exit Room
+            </a>
+        </footer>
+    </div>
+
+
+    <!-- Win Sound Audio -->
+    <audio id="win-audio" src="Congratulations (BBC Sound Effect into Cheer Into Applause Inclusion).mp3" preload="auto"></audio>
+
+    <!-- Fullscreen Jungle Congratulations + Sky-Shot Fireworks Overlay -->
+    <div id="congrats-overlay" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <!-- Sky-Shot Fireworks Canvas behind Congratulations -->
+        <canvas id="fireworks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+        <!-- Jungle Congratulations Card -->
+        <div class="congrats-pop relative z-10 jungle-panel rounded-3xl max-w-sm w-full p-6 sm:p-7 text-center border-2 border-amber-400/70 shadow-2xl">
+            <div class="text-4xl sm:text-5xl mb-2">🏆🌴🎆</div>
+            <div class="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300">Jungle Champion</div>
+            <h2 class="text-3xl sm:text-4xl font-extrabold mt-1 bg-gradient-to-r from-amber-200 via-yellow-300 to-emerald-300 bg-clip-text text-transparent drop-shadow">
+                Congratulations!
+            </h2>
+            <p id="winner-title" class="text-lg sm:text-xl font-extrabold text-white mt-2"></p>
+            <p id="winner-subtitle" class="text-xs sm:text-sm text-emerald-200/90 mt-1"></p>
+
+            <div class="mt-6 flex flex-col gap-2.5">
+                <button id="play-again-btn" type="button" class="w-full py-3 px-5 rounded-xl font-extrabold text-sm text-emerald-950 bg-gradient-to-r from-amber-400 via-yellow-300 to-emerald-300 hover:brightness-110 shadow-lg shadow-amber-500/25 transition-all cursor-pointer active:scale-95">
+                    🔄 Play Again (Same Room)
+                </button>
+                <a href="index.html" id="exit-game-btn" class="w-full py-2.5 px-4 rounded-xl bg-emerald-950/90 hover:bg-emerald-900 text-emerald-100 border border-emerald-400/35 font-bold text-sm transition-all flex items-center justify-center gap-1.5">🚪 Exit to Menu</a>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Jungle Rules Modal -->
+    <div id="rules-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="jungle-panel rounded-3xl max-w-sm w-full p-6 border border-amber-400/35">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-extrabold text-amber-300 flex items-center gap-2">
+                    <span>🌿</span> Jungle Goti Rules
+                </h2>
+                <button id="close-rules-btn" type="button" class="text-emerald-200 hover:text-white p-1 rounded-lg cursor-pointer" aria-label="Close rules">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <ul class="space-y-3 text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
+                <li class="flex gap-2.5">
+                    <span class="font-bold text-amber-400 shrink-0">1.</span>
+                    <span><strong class="text-white">Pre-Set Start:</strong> All 8 gotis start in a cross — <strong class="text-emerald-300">Jade O</strong> on one diagonal and <strong class="text-orange-300">Fire X</strong> on the other.</span>
+                </li>
+                <li class="flex gap-2.5">
+                    <span class="font-bold text-amber-400 shrink-0">2.</span>
+                    <span><strong class="text-white">Straight Moves Only:</strong> Move 1 step <strong class="text-white">Up, Down, Left, or Right</strong> into an adjacent empty box.</span>
+                </li>
+                <li class="flex gap-2.5">
+                    <span class="font-bold text-amber-400 shrink-0">3.</span>
+                    <span><strong class="text-white">No Diagonal or Stacking:</strong> Cross moves are not allowed and you cannot land on an occupied box.</span>
+                </li>
+                <li class="flex gap-2.5">
+                    <span class="font-bold text-amber-400 shrink-0">4.</span>
+                    <span><strong class="text-white">How to Win:</strong> Align all 4 of your gotis in a straight <strong class="text-amber-300">Horizontal Row</strong> or <strong class="text-amber-300">Vertical Column</strong>!</span>
+                </li>
+            </ul>
+            <button id="got-it-btn" type="button" class="mt-6 w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 hover:from-amber-400 hover:to-yellow-300 text-emerald-950 font-extrabold text-sm shadow-lg cursor-pointer active:scale-95">
+                Got it! Let's Play 🌴
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const roomCode = (params.get('room') || '').trim().toUpperCase();
+            const myOnlineRole = params.get('role') === 'X' ? 'X' : (params.get('role') === 'O' ? 'O' : null);
+            let playerNames = {
+                O: (params.get('p1') || 'Player O').trim(),
+                X: (params.get('p2') || 'Player X').trim()
+            };
+
+            // If opened directly without joining from index.html, redirect back to index.html
+            if (!roomCode || !myOnlineRole) {
+                window.location.replace('index.html');
+                return;
+            }
+
+            const GRID_SIZE = 4, TOTAL_CELLS = 16;
+            const INITIAL_O_POSITIONS = [0, 5, 10, 15];
+            const INITIAL_X_POSITIONS = [3, 6, 9, 12];
+            const GAME_PREFIX = 'goti4x4-game-';
+            const WIN_LINES = [
+                [0, 1, 2, 3], [4, 5, 6, 7], [8, 9, 10, 11], [12, 13, 14, 15],
+                [0, 4, 8, 12], [1, 5, 9, 13], [2, 6, 10, 14], [3, 7, 11, 15]
+            ];
+
+            let peer = null, conn = null, isOnlineConnected = false, retryCount = 0;
+            let board = [], currentPlayer = 'O', selectedIndex = null, validTargets = [];
+            let lastMovedIndex = null, moveCount = 0, winner = null, winningLine = [], winReason = '';
+            let scores = { O: 0, X: 0 };
+            let lastGotiPos = { O: null, X: null }, gotiStreak = { O: 0, X: 0 }, warningMsg = '';
+            let localStream = null, activeCall = null, isMicOn = false, isSpeakerOn = true, remotePeerId = null;
+
+            const roomBadgeEl = document.getElementById('room-badge');
+            const vsBannerEl = document.getElementById('vs-banner');
+            const micBtn = document.getElementById('mic-btn');
+            const micIcon = document.getElementById('mic-icon');
+            const micText = document.getElementById('mic-text');
+            const speakerBtn = document.getElementById('speaker-btn');
+            const speakerIcon = document.getElementById('speaker-icon');
+            const remoteAudioEl = document.getElementById('remote-audio');
+            const connDotEl = document.getElementById('conn-dot');
+            const boardEl = document.getElementById('board');
+            const statusBarEl = document.getElementById('status-bar');
+            const turnPillEl = document.getElementById('turn-pill');
+            const moveCounterEl = document.getElementById('move-counter');
+            const cardOEl = document.getElementById('card-O');
+            const cardXEl = document.getElementById('card-X');
+            const labelOEl = document.getElementById('label-O');
+            const labelXEl = document.getElementById('label-X');
+            const scoreOEl = document.getElementById('score-O');
+            const scoreXEl = document.getElementById('score-X');
+            const congratsOverlay = document.getElementById('congrats-overlay');
+            const winnerTitleEl = document.getElementById('winner-title');
+            const winnerSubtitleEl = document.getElementById('winner-subtitle');
+            const playAgainBtn = document.getElementById('play-again-btn');
+            const resetBoardBtn = document.getElementById('reset-board-btn');
+            const rulesBtn = document.getElementById('rules-btn');
+            const rulesModal = document.getElementById('rules-modal');
+            const closeRulesBtn = document.getElementById('close-rules-btn');
+            const gotItBtn = document.getElementById('got-it-btn');
+
+            roomBadgeEl.textContent = roomCode;
+
+
+            // --- Sky-Shot Fireworks & Win Sound Engine ---
+            const fireworksCanvas = document.getElementById('fireworks-canvas');
+            const fwCtx = fireworksCanvas.getContext('2d');
+            const winAudio = document.getElementById('win-audio');
+            let fwAnimId = null;
+            let rockets = [];
+            let particles = [];
+
+            function resizeFireworks() {
+                fireworksCanvas.width = window.innerWidth;
+                fireworksCanvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeFireworks);
+            resizeFireworks();
+
+            function launchSkyShot() {
+                const colors = ['#fde047', '#34d399', '#fb923c', '#f472b6', '#38bdf8', '#a3e635'];
+                rockets.push({
+                    x: Math.random() * (fireworksCanvas.width * 0.7) + fireworksCanvas.width * 0.15,
+                    y: fireworksCanvas.height,
+                    vx: (Math.random() - 0.5) * 2.5,
+                    vy: -(Math.random() * 5 + 9.5),
+                    targetY: Math.random() * (fireworksCanvas.height * 0.38) + fireworksCanvas.height * 0.12,
+                    color: colors[Math.floor(Math.random() * colors.length)]
+                });
+            }
+
+            function explodeRocket(r) {
+                const count = 48;
+                for (let i = 0; i < count; i++) {
+                    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+                    const speed = Math.random() * 5.2 + 1.5;
+                    particles.push({
+                        x: r.x,
+                        y: r.y,
+                        vx: Math.cos(angle) * speed,
+                        vy: Math.sin(angle) * speed,
+                        alpha: 1,
+                        decay: Math.random() * 0.016 + 0.012,
+                        color: r.color,
+                        size: Math.random() * 2.8 + 1.4
+                    });
+                }
+            }
+
+            let fwTick = 0;
+            function animateFireworks() {
+                fwCtx.globalCompositeOperation = 'destination-out';
+                fwCtx.fillStyle = 'rgba(0, 0, 0, 0.2)';
+                fwCtx.fillRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+                fwCtx.globalCompositeOperation = 'lighter';
+
+                fwTick++;
+                if (fwTick % 22 === 0 || fwTick === 1 || fwTick === 8) {
+                    launchSkyShot();
+                }
+
+                for (let i = rockets.length - 1; i >= 0; i--) {
+                    const r = rockets[i];
+                    r.x += r.vx;
+                    r.y += r.vy;
+                    r.vy += 0.12;
+
+                    fwCtx.beginPath();
+                    fwCtx.arc(r.x, r.y, 3, 0, Math.PI * 2);
+                    fwCtx.fillStyle = r.color;
+                    fwCtx.fill();
+
+                    if (r.y <= r.targetY || r.vy >= 0) {
+                        explodeRocket(r);
+                        rockets.splice(i, 1);
+                    }
+                }
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.vy += 0.06;
+                    p.alpha -= p.decay;
+
+                    if (p.alpha <= 0) {
+                        particles.splice(i, 1);
+                        continue;
+                    }
+                    fwCtx.globalAlpha = p.alpha;
+                    fwCtx.beginPath();
+                    fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                    fwCtx.fillStyle = p.color;
+                    fwCtx.fill();
+                }
+                fwCtx.globalAlpha = 1;
+                fwAnimId = requestAnimationFrame(animateFireworks);
+            }
+
+            function startCelebration() {
+                resizeFireworks();
+                rockets = [];
+                particles = [];
+                fwTick = 0;
+                if (fwAnimId) cancelAnimationFrame(fwAnimId);
+                animateFireworks();
+
+                if (winAudio) {
+                    winAudio.currentTime = 0;
+                    winAudio.play().catch(() => {});
+                }
+            }
+
+            function stopCelebration() {
+                if (fwAnimId) {
+                    cancelAnimationFrame(fwAnimId);
+                    fwAnimId = null;
+                }
+                fwCtx.clearRect(0, 0, fireworksCanvas.width, fireworksCanvas.height);
+                if (winAudio) {
+                    winAudio.pause();
+                    winAudio.currentTime = 0;
+                }
+            }
+
+
+            
+            // --- Wooden Goti Move Click Sound (Web Audio API) ---
+            let audioCtx = null;
+            function playMoveClick() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    if (!audioCtx) audioCtx = new AudioCtx();
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+
+                    // Crisp wooden board-game "tock/click"
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(620, now);
+                    osc.frequency.exponentialRampToValueAtTime(160, now + 0.055);
+
+                    gain.gain.setValueAtTime(0.32, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.07);
+                } catch (e) {}
+            }
+
+            function createInitialBoard() {
+                const fresh = Array(TOTAL_CELLS).fill(null);
+                INITIAL_O_POSITIONS.forEach(i => fresh[i] = 'O');
+                INITIAL_X_POSITIONS.forEach(i => fresh[i] = 'X');
+                return fresh;
+            }
+
+            function getValidOrthogonalMoves(index) {
+                const row = Math.floor(index / GRID_SIZE), col = index % GRID_SIZE, neighbors = [];
+                if (row > 0) neighbors.push(index - GRID_SIZE);
+                if (row < GRID_SIZE - 1) neighbors.push(index + GRID_SIZE);
+                if (col > 0) neighbors.push(index - 1);
+                if (col < GRID_SIZE - 1) neighbors.push(index + 1);
+                return neighbors.filter(n => board[n] === null);
+            }
+
+            function hasAnyValidMove(player) {
+                for (let i = 0; i < TOTAL_CELLS; i++) {
+                    if (board[i] === player && getValidOrthogonalMoves(i).length > 0) return true;
+                }
+                return false;
+            }
+
+            function checkWinner() {
+                for (const line of WIN_LINES) {
+                    const [a, b, c, d] = line;
+                    if (board[a] && board[a] === board[b] && board[a] === board[c] && board[a] === board[d]) {
+                        return { player: board[a], line, orientation: (b - a === 1) ? 'horizontal row' : 'vertical column' };
+                    }
+                }
+                return null;
+            }
+
+            function getPlayerName(symbol) {
+                return playerNames[symbol] || `Player ${symbol}`;
+            }
+
+            function hasOtherMovableGoti(player, excludeIdx) {
+                for (let i = 0; i < TOTAL_CELLS; i++) {
+                    if (i !== excludeIdx && board[i] === player && getValidOrthogonalMoves(i).length > 0) return true;
+                }
+                return false;
+            }
+
+            function declareWinner(player, line, reason) {
+                winner = player; winningLine = line; winReason = reason;
+                scores[player] += 1; selectedIndex = null; validTargets = [];
+                congratsOverlay.classList.remove('hidden');
+                winnerTitleEl.textContent = `${getPlayerName(player)} Won the Match!`;
+                winnerSubtitleEl.textContent = `${reason} (${moveCount} moves)`;
+                startCelebration();
+            }
+
+            function executeMove(fromIdx, toIdx) {
+                if (fromIdx === lastGotiPos[currentPlayer]) {
+                    gotiStreak[currentPlayer] += 1;
+                } else {
+                    gotiStreak[currentPlayer] = 1;
+                }
+                lastGotiPos[currentPlayer] = toIdx;
+                warningMsg = '';
+                board[toIdx] = currentPlayer;
+                board[fromIdx] = null;
+                lastMovedIndex = toIdx;
+                moveCount += 1;
+                playMoveClick();
+                selectedIndex = null;
+                validTargets = [];
+                const winResult = checkWinner();
+                if (winResult) {
+                    declareWinner(winResult.player, winResult.line, `Aligned all 4 gotis in a straight ${winResult.orientation}!`);
+                } else {
+                    currentPlayer = currentPlayer === 'O' ? 'X' : 'O';
+                    if (!hasAnyValidMove(currentPlayer)) {
+                        const trapped = currentPlayer;
+                        declareWinner(trapped === 'O' ? 'X' : 'O', [], `${getPlayerName(trapped)} has no legal moves left!`);
+                    }
+                }
+            }
+
+            // --- Auto-Connect PeerJS Game Session ---
+            function setupConnection(connection) {
+                conn = connection;
+                conn.on('open', () => {
+                    isOnlineConnected = true;
+                    remotePeerId = conn.peer;
+                    connDotEl.textContent = '● Connected';
+                    connDotEl.className = 'text-emerald-400 font-bold';
+                    if (myOnlineRole === 'O') {
+                        conn.send({ type: 'SYNC_STATE', board, currentPlayer, moveCount, scores, playerNames, lastGotiPos, gotiStreak });
+                    }
+                    if (isMicOn && localStream && !activeCall) {
+                        startVoiceCall();
+                    }
+                    render();
+                });
+
+                conn.on('data', (data) => {
+                    if (!data || typeof data !== 'object') return;
+                    if (data.type === 'MOVE') {
+                        executeMove(data.from, data.to);
+                        render();
+                    } else if (data.type === 'RESET_BOARD') {
+                        resetBoard(false);
+                    } else if (data.type === 'SYNC_STATE') {
+                        board = data.board; currentPlayer = data.currentPlayer;
+                        moveCount = data.moveCount; scores = data.scores;
+                        if (data.playerNames) playerNames = data.playerNames;
+                        if (data.lastGotiPos) lastGotiPos = data.lastGotiPos;
+                        if (data.gotiStreak) gotiStreak = data.gotiStreak;
+                        selectedIndex = null; validTargets = []; winner = null; winningLine = []; warningMsg = '';
+                        stopCelebration();
+                        congratsOverlay.classList.add('hidden');
+                        render();
+                    }
+                });
+
+                conn.on('close', () => {
+                    isOnlineConnected = false;
+                    connDotEl.textContent = '● Friend Left';
+                    connDotEl.className = 'text-orange-400 font-bold';
+                    render();
+                });
+            }
+
+            
+            // --- Free Fire Style Live Voice Chat (PeerJS WebRTC Audio) ---
+            function attachCallHandlers(call) {
+                activeCall = call;
+                call.on('stream', (remoteStream) => {
+                    remoteAudioEl.srcObject = remoteStream;
+                    remoteAudioEl.muted = !isSpeakerOn;
+                    remoteAudioEl.play().catch(() => {});
+                });
+                call.on('close', () => { activeCall = null; });
+            }
+
+            function startVoiceCall() {
+                if (!peer || !remotePeerId || !localStream) return;
+                try {
+                    const call = peer.call(remotePeerId, localStream);
+                    if (call) attachCallHandlers(call);
+                } catch (e) {}
+            }
+
+            function updateVoiceUI() {
+                if (isMicOn) {
+                    micBtn.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400 text-emerald-200 text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 transition-all';
+                    micIcon.textContent = '🎤';
+                    micText.textContent = 'Mic On';
+                } else {
+                    micBtn.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-950/90 hover:bg-emerald-900 border border-emerald-400/35 text-emerald-300/80 text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 transition-all';
+                    micIcon.textContent = '🔇';
+                    micText.textContent = 'Mic Off';
+                }
+                if (isSpeakerOn) {
+                    speakerBtn.className = 'px-2.5 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-200 text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 transition-all';
+                    speakerIcon.textContent = '🔊';
+                } else {
+                    speakerBtn.className = 'px-2.5 py-1.5 rounded-xl bg-orange-950/70 hover:bg-orange-900/70 border border-orange-400/40 text-orange-200 text-xs font-bold flex items-center gap-1 cursor-pointer active:scale-95 transition-all';
+                    speakerIcon.textContent = '🔈';
+                }
+            }
+
+            micBtn.addEventListener('click', async () => {
+                if (!localStream) {
+                    try {
+                        localStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                        isMicOn = true;
+                        updateVoiceUI();
+                        if (isOnlineConnected && remotePeerId) startVoiceCall();
+                    } catch (err) {
+                        alert('Mic permission denied or HTTPS required for Voice Chat.');
+                    }
+                    return;
+                }
+                isMicOn = !isMicOn;
+                localStream.getAudioTracks().forEach(t => { t.enabled = isMicOn; });
+                updateVoiceUI();
+                if (isMicOn && !activeCall && isOnlineConnected && remotePeerId) {
+                    startVoiceCall();
+                }
+            });
+
+            speakerBtn.addEventListener('click', () => {
+                isSpeakerOn = !isSpeakerOn;
+                remoteAudioEl.muted = !isSpeakerOn;
+                if (isSpeakerOn && remoteAudioEl.srcObject) {
+                    remoteAudioEl.play().catch(() => {});
+                }
+                updateVoiceUI();
+            });
+
+            function bindIncomingVoice(p) {
+                p.on('call', (incomingCall) => {
+                    incomingCall.answer(localStream || undefined);
+                    attachCallHandlers(incomingCall);
+                });
+            }
+
+            function connectOnlineGame() {
+                if (myOnlineRole === 'O') {
+                    peer = new Peer(GAME_PREFIX + roomCode);
+                    bindIncomingVoice(peer);
+                    peer.on('open', () => {
+                        connDotEl.textContent = '● Syncing with Friend...';
+                    });
+                    peer.on('connection', (incoming) => {
+                        if (isOnlineConnected) { incoming.close(); return; }
+                        setupConnection(incoming);
+                    });
+                } else {
+                    peer = new Peer();
+                    bindIncomingVoice(peer);
+                    peer.on('open', () => {
+                        tryGuestConnect();
+                    });
+                    peer.on('error', (err) => {
+                        if (err.type === 'peer-unavailable' && retryCount < 8) {
+                            retryCount++;
+                            setTimeout(tryGuestConnect, 700);
+                        } else {
+                            connDotEl.textContent = '● Connection Failed';
+                            connDotEl.className = 'text-orange-400 font-bold';
+                        }
+                    });
+                }
+            }
+
+            function tryGuestConnect() {
+                if (isOnlineConnected || !peer) return;
+                const outgoing = peer.connect(GAME_PREFIX + roomCode, { reliable: true });
+                setupConnection(outgoing);
+            }
+
+            function handleCellClick(index) {
+                if (winner || !isOnlineConnected || currentPlayer !== myOnlineRole) return;
+                const cellVal = board[index];
+                if (selectedIndex === index) { selectedIndex = null; validTargets = []; warningMsg = ''; render(); return; }
+                if (cellVal === currentPlayer) {
+                    if (index === lastGotiPos[currentPlayer] && gotiStreak[currentPlayer] >= 2 && hasOtherMovableGoti(currentPlayer, index)) {
+                        warningMsg = '⚠️ This goti is moved back to back 2 times, please move another goti!';
+                        selectedIndex = null;
+                        validTargets = [];
+                        render();
+                        return;
+                    }
+                    warningMsg = '';
+                    selectedIndex = index;
+                    validTargets = getValidOrthogonalMoves(index);
+                    render();
+                    return;
+                }
+                if (selectedIndex !== null && cellVal === null && validTargets.includes(index)) {
+                    const fromIdx = selectedIndex;
+                    executeMove(fromIdx, index);
+                    if (conn) conn.send({ type: 'MOVE', from: fromIdx, to: index });
+                    render();
+                }
+            }
+
+            function resetBoard(broadcast = true) {
+                stopCelebration();
+                congratsOverlay.classList.add('hidden');
+                board = createInitialBoard(); currentPlayer = 'O'; selectedIndex = null;
+                validTargets = []; lastMovedIndex = null; moveCount = 0; winner = null; winningLine = []; winReason = ''; lastGotiPos = { O: null, X: null }; gotiStreak = { O: 0, X: 0 }; warningMsg = '';
+                if (broadcast && isOnlineConnected && conn) conn.send({ type: 'RESET_BOARD' });
+                render();
+            }
+
+            function getPieceSVG(player, animate) {
+                const animClass = animate ? 'piece-moved' : '';
+                if (player === 'O') {
+                    return `<svg class="w-9 h-9 sm:w-11 sm:h-11 text-emerald-400 glow-O ${animClass}" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="20" stroke="currentColor" stroke-width="7.5" stroke-linecap="round"/></svg>`;
+                }
+                return `<svg class="w-9 h-9 sm:w-11 sm:h-11 text-orange-400 glow-X ${animClass}" viewBox="0 0 64 64" fill="none"><path d="M16 16L48 48M48 16L16 48" stroke="currentColor" stroke-width="7.5" stroke-linecap="round"/></svg>`;
+            }
+
+            function render() {
+                vsBannerEl.textContent = `${getPlayerName('O')} vs ${getPlayerName('X')}`;
+                labelOEl.textContent = getPlayerName('O');
+                labelXEl.textContent = getPlayerName('X');
+                scoreOEl.textContent = scores.O;
+                scoreXEl.textContent = scores.X;
+                moveCounterEl.textContent = moveCount;
+
+                if (!winner && currentPlayer === 'O') {
+                    cardOEl.className = 'rounded-xl p-2 text-center transition-all duration-300 border border-emerald-400/60 bg-emerald-900/50 shadow-lg';
+                    cardXEl.className = 'rounded-xl p-2 text-center transition-all duration-300 border border-transparent opacity-70';
+                } else if (!winner && currentPlayer === 'X') {
+                    cardXEl.className = 'rounded-xl p-2 text-center transition-all duration-300 border border-orange-400/60 bg-orange-950/50 shadow-lg';
+                    cardOEl.className = 'rounded-xl p-2 text-center transition-all duration-300 border border-transparent opacity-70';
+                } else {
+                    cardOEl.className = 'rounded-xl p-2 text-center border border-transparent';
+                    cardXEl.className = 'rounded-xl p-2 text-center border border-transparent';
+                }
+
+                turnPillEl.textContent = winner ? `${winner} Wins!` : getPlayerName(currentPlayer);
+                turnPillEl.className = (winner || currentPlayer) === 'O'
+                    ? 'px-3 py-1 rounded-full text-xs font-extrabold tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-400/50'
+                    : 'px-3 py-1 rounded-full text-xs font-extrabold tracking-wide bg-orange-500/20 text-orange-300 border border-orange-400/50';
+
+                if (!winner) {
+                    if (warningMsg) {
+                        statusBarEl.innerHTML = `<span class="font-extrabold text-amber-300">${warningMsg}</span>`;
+                    } else if (!isOnlineConnected) {
+                        statusBarEl.innerHTML = `<span class="text-amber-300 font-bold">Connecting...</span> — Waiting for friend's device`;
+                    } else if (currentPlayer !== myOnlineRole) {
+                        const oppColor = currentPlayer === 'O' ? 'text-emerald-300' : 'text-orange-300';
+                        statusBarEl.innerHTML = `Waiting for <span class="font-extrabold ${oppColor}">${getPlayerName(currentPlayer)}</span> to move...`;
+                    } else {
+                        const myColor = myOnlineRole === 'O' ? 'text-emerald-300' : 'text-orange-300';
+                        statusBarEl.innerHTML = selectedIndex !== null
+                            ? (validTargets.length === 0 ? `<span class="font-extrabold ${myColor}">Goti blocked!</span> — Choose another` : `<span class="font-extrabold ${myColor}">Your Turn</span> — Tap a glowing box`)
+                            : `<span class="font-extrabold ${myColor}">Your Turn</span> — Select a goti to move`;
+                    }
+                }
+
+                boardEl.innerHTML = '';
+                const isMyTurn = !winner && isOnlineConnected && currentPlayer === myOnlineRole;
+                for (let i = 0; i < TOTAL_CELLS; i++) {
+                    const cellVal = board[i], isSelected = selectedIndex === i, isValidTarget = validTargets.includes(i), isWinningCell = winningLine.includes(i);
+                    const cellBtn = document.createElement('button');
+                    cellBtn.type = 'button';
+                    let classes = 'jungle-cell relative w-full h-full min-w-0 min-h-0 rounded-xl sm:rounded-2xl flex items-center justify-center focus:outline-none ';
+
+                    if (winner) {
+                        classes += 'cell-disabled cursor-default ' + (isWinningCell ? (winner === 'O' ? 'win-cell-O ' : 'win-cell-X ') : 'opacity-55 ');
+                    } else if (!isMyTurn) {
+                        classes += 'cell-disabled cursor-default ';
+                    } else if (isSelected) {
+                        classes += currentPlayer === 'O' ? 'selected-O cursor-pointer ' : 'selected-X cursor-pointer ';
+                    } else if (isValidTarget) {
+                        classes += currentPlayer === 'O'
+                            ? 'cursor-pointer border-emerald-400/80 bg-emerald-900/50 active:scale-95 '
+                            : 'cursor-pointer border-orange-400/80 bg-orange-950/50 active:scale-95 ';
+                    } else if (cellVal === currentPlayer) {
+                        classes += 'cursor-pointer active:scale-95 ';
+                    } else {
+                        classes += 'cell-disabled cursor-default ';
+                    }
+
+                    cellBtn.className = classes;
+                    if (cellVal) {
+                        cellBtn.innerHTML = getPieceSVG(cellVal, i === lastMovedIndex);
+                    } else if (isValidTarget && isMyTurn) {
+                        const dotColor = currentPlayer === 'O' ? 'bg-emerald-400 shadow-emerald-400/80' : 'bg-orange-400 shadow-orange-400/80';
+                        cellBtn.innerHTML = `<span class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full ${dotColor} shadow-lg valid-target-dot"></span>`;
+                    }
+                    cellBtn.addEventListener('click', () => handleCellClick(i));
+                    boardEl.appendChild(cellBtn);
+                }
+            }
+
+            resetBoardBtn.addEventListener('click', () => resetBoard(true));
+            playAgainBtn.addEventListener('click', () => resetBoard(true));
+            rulesBtn.addEventListener('click', () => rulesModal.classList.remove('hidden'));
+            closeRulesBtn.addEventListener('click', () => rulesModal.classList.add('hidden'));
+            gotItBtn.addEventListener('click', () => rulesModal.classList.add('hidden'));
+            rulesModal.addEventListener('click', (e) => { if (e.target === rulesModal) rulesModal.classList.add('hidden'); });
+
+            updateVoiceUI();
+            resetBoard(false);
+            connectOnlineGame();
+        });
+    </script>
+</body>
+</html>
