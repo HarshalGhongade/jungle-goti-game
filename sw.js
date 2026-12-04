@@ -1,16 +1,6 @@
-const CACHE_NAME = 'jungle-goti-v2';
-const ASSETS = [
-  './',
-  './index.html',
-  './computer.html',
-  './offline.html',
-  './online.html',
-  './manifest.json',
-  './icon.svg'
-];
+const CACHE_NAME = 'jungle-goti-v3';
 
-self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)));
+self.addEventListener('install', () => {
   self.skipWaiting();
 });
 
@@ -19,5 +9,5 @@ self.addEventListener('activate', (e) => {
 });
 
 self.addEventListener('fetch', (e) => {
-  e.respondWith(fetch(e.request).catch(() => caches.match(e.request)));
+  e.respondWith(fetch(e.request));
 });
