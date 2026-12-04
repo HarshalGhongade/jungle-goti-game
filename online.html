@@ -127,7 +127,18 @@
             animation: popBanner 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
         }
 
-    
+        /* Active Turn Goti Blink */
+        @keyframes turnBlinkO {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.75)); opacity: 1; }
+            50% { transform: scale(1.14); filter: drop-shadow(0 0 20px rgba(253, 224, 71, 0.95)); opacity: 0.72; }
+        }
+        @keyframes turnBlinkX {
+            0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(251, 146, 60, 0.8)); opacity: 1; }
+            50% { transform: scale(1.14); filter: drop-shadow(0 0 20px rgba(253, 224, 71, 0.95)); opacity: 0.72; }
+        }
+        .turn-blink-O { animation: turnBlinkO 0.95s ease-in-out infinite; }
+        .turn-blink-X { animation: turnBlinkX 0.95s ease-in-out infinite; }
+
         /* Rich Carved Jungle Wood Board & Leaf Accents */
         .wood-board {
             background:
@@ -275,9 +286,9 @@
 
         <!-- Jungle Congratulations Card -->
         <div class="congrats-pop relative z-10 jungle-panel rounded-3xl max-w-sm w-full p-6 sm:p-7 text-center border-2 border-amber-400/70 shadow-2xl">
-            <div class="text-4xl sm:text-5xl mb-2">🏆🌴🎆</div>
-            <div class="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300">Jungle Champion</div>
-            <h2 class="text-3xl sm:text-4xl font-extrabold mt-1 bg-gradient-to-r from-amber-200 via-yellow-300 to-emerald-300 bg-clip-text text-transparent drop-shadow">
+            <div id="result-icon" class="text-4xl sm:text-5xl mb-2">🏆🌴🎆</div>
+            <div id="result-badge" class="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300">Jungle Champion</div>
+            <h2 id="result-heading" class="text-3xl sm:text-4xl font-extrabold mt-1 bg-gradient-to-r from-amber-200 via-yellow-300 to-emerald-300 bg-clip-text text-transparent drop-shadow">
                 Congratulations!
             </h2>
             <p id="winner-title" class="text-lg sm:text-xl font-extrabold text-white mt-2"></p>
@@ -341,7 +352,6 @@
                 X: (params.get('p2') || 'Player X').trim()
             };
 
-            // If opened directly without joining from index.html, redirect back to index.html
             if (!roomCode || !myOnlineRole) {
                 window.location.replace('index.html');
                 return;
@@ -352,7 +362,6 @@
             const INITIAL_X_POSITIONS = [3, 6, 9, 12];
             const GAME_PREFIX = 'goti4x4-game-';
 
-            // Robust WebRTC ICE Config (Google STUN + OpenRelay TURN for Laptop/Mobile & Same-WiFi)
             const PEER_CONFIG = {
                 debug: 1,
                 config: {
@@ -414,6 +423,9 @@
             const scoreOEl = document.getElementById('score-O');
             const scoreXEl = document.getElementById('score-X');
             const congratsOverlay = document.getElementById('congrats-overlay');
+            const resultIconEl = document.getElementById('result-icon');
+            const resultBadgeEl = document.getElementById('result-badge');
+            const resultHeadingEl = document.getElementById('result-heading');
             const winnerTitleEl = document.getElementById('winner-title');
             const winnerSubtitleEl = document.getElementById('winner-subtitle');
             const playAgainBtn = document.getElementById('play-again-btn');
@@ -547,8 +559,6 @@
                 }
             }
 
-
-            
             // --- Wooden Goti Move Click Sound (Web Audio API) ---
             let audioCtx = null;
             function playMoveClick() {
@@ -562,7 +572,6 @@
                     const osc = audioCtx.createOscillator();
                     const gain = audioCtx.createGain();
 
-                    // Crisp wooden board-game "tock/click"
                     osc.type = 'triangle';
                     osc.frequency.setValueAtTime(620, now);
                     osc.frequency.exponentialRampToValueAtTime(160, now + 0.055);
@@ -625,9 +634,30 @@
                 winner = player; winningLine = line; winReason = reason;
                 scores[player] += 1; selectedIndex = null; validTargets = [];
                 congratsOverlay.classList.remove('hidden');
-                winnerTitleEl.textContent = `${getPlayerName(player)} Won the Match!`;
-                winnerSubtitleEl.textContent = `${reason} (${moveCount} moves)`;
-                startCelebration();
+
+                const isMeWinner = (player === myOnlineRole);
+                const myName = getPlayerName(myOnlineRole);
+                const winnerName = getPlayerName(player);
+
+                if (isMeWinner) {
+                    resultIconEl.textContent = '🏆🌴🎆';
+                    resultBadgeEl.textContent = 'Jungle Champion';
+                    resultBadgeEl.className = 'text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300';
+                    resultHeadingEl.textContent = 'Congratulations!';
+                    resultHeadingEl.className = 'text-3xl sm:text-4xl font-extrabold mt-1 bg-gradient-to-r from-amber-200 via-yellow-300 to-emerald-300 bg-clip-text text-transparent drop-shadow';
+                    winnerTitleEl.textContent = `${myName} — WIN! 🏆`;
+                    winnerSubtitleEl.textContent = `${reason} (${moveCount} moves)`;
+                    startCelebration();
+                } else {
+                    stopCelebration();
+                    resultIconEl.textContent = '😔🌴';
+                    resultBadgeEl.textContent = 'Match Over';
+                    resultBadgeEl.className = 'text-xs font-extrabold uppercase tracking-[0.22em] text-orange-300';
+                    resultHeadingEl.textContent = 'You Lost!';
+                    resultHeadingEl.className = 'text-3xl sm:text-4xl font-extrabold mt-1 bg-gradient-to-r from-orange-300 via-red-400 to-amber-300 bg-clip-text text-transparent drop-shadow';
+                    winnerTitleEl.textContent = `${myName} — LOSE!`;
+                    winnerSubtitleEl.textContent = `${winnerName} won the match (${moveCount} moves)`;
+                }
             }
 
             function executeMove(fromIdx, toIdx) {
@@ -702,7 +732,6 @@
                 });
             }
 
-            
             // --- Free Fire Style Live Voice Chat (PeerJS WebRTC Audio) ---
             function attachCallHandlers(call) {
                 activeCall = call;
@@ -820,7 +849,6 @@
                 if (isOnlineConnected || !peer) return;
                 const outgoing = peer.connect(GAME_PREFIX + roomCode, { reliable: true, serialization: 'json' });
                 setupConnection(outgoing);
-                // If connection doesn't open within 4.5s, retry automatically
                 setTimeout(() => {
                     if (!isOnlineConnected && retryCount < 20) {
                         retryCount++;
@@ -866,8 +894,8 @@
                 render();
             }
 
-            function getPieceSVG(player, animate) {
-                const animClass = animate ? 'piece-moved' : '';
+            function getPieceSVG(player, animate, isTurnBlink) {
+                const animClass = animate ? 'piece-moved' : (isTurnBlink ? (player === 'O' ? 'turn-blink-O' : 'turn-blink-X') : '');
                 if (player === 'O') {
                     return `<svg class="w-9 h-9 sm:w-11 sm:h-11 text-emerald-400 glow-O ${animClass}" viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="20" stroke="currentColor" stroke-width="7.5" stroke-linecap="round"/></svg>`;
                 }
@@ -940,7 +968,7 @@
 
                     cellBtn.className = classes;
                     if (cellVal) {
-                        cellBtn.innerHTML = getPieceSVG(cellVal, i === lastMovedIndex);
+                        cellBtn.innerHTML = getPieceSVG(cellVal, i === lastMovedIndex, !winner && isOnlineConnected && cellVal === currentPlayer);
                     } else if (isValidTarget && isMyTurn) {
                         const dotColor = currentPlayer === 'O' ? 'bg-emerald-400 shadow-emerald-400/80' : 'bg-orange-400 shadow-orange-400/80';
                         cellBtn.innerHTML = `<span class="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full ${dotColor} shadow-lg valid-target-dot"></span>`;
