@@ -1,0 +1,9 @@
+{
+  "name": "Jungle Goti 4x4",
+  "short_name": "Jungle Goti",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#052e16",
+  "theme_color": "#052e16",
+  "orientation": "portrait"
+}
