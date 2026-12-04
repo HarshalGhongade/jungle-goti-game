@@ -92,7 +92,7 @@
         <!-- 3 Game Mode Cards -->
         <main class="flex flex-col gap-3.5">
             <!-- Mode 1: Player vs Player Offline -->
-            <a href="offline.html" class="mode-card jungle-panel hover:border-emerald-400/60 rounded-2xl p-4 sm:p-5 flex items-center gap-4 group">
+            <button id="open-offline-modal-btn" type="button" class="w-full text-left mode-card jungle-panel hover:border-emerald-400/60 rounded-2xl p-4 sm:p-5 flex items-center gap-4 group cursor-pointer">
                 <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center shrink-0 text-2xl">
                     👥
                 </div>
@@ -106,10 +106,10 @@
                 <svg class="w-5 h-5 text-emerald-400/60 group-hover:text-emerald-300 group-hover:translate-x-1 transition-all shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                 </svg>
-            </a>
+            </button>
 
             <!-- Mode 2: Player vs Computer -->
-            <a href="computer.html" class="mode-card jungle-panel hover:border-amber-400/60 rounded-2xl p-4 sm:p-5 flex items-center gap-4 group">
+            <button id="open-computer-modal-btn" type="button" class="w-full text-left mode-card jungle-panel hover:border-amber-400/60 rounded-2xl p-4 sm:p-5 flex items-center gap-4 group cursor-pointer">
                 <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center shrink-0 text-2xl">
                     🦁
                 </div>
@@ -123,7 +123,7 @@
                 <svg class="w-5 h-5 text-emerald-400/60 group-hover:text-amber-300 group-hover:translate-x-1 transition-all shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
                 </svg>
-            </a>
+            </button>
 
             <!-- Mode 3: Player vs Player Online -->
             <div class="jungle-panel rounded-2xl border border-orange-400/35 overflow-hidden transition-all">
@@ -227,6 +227,52 @@
         </footer>
     </div>
 
+    <!-- Offline Mode Name Popup -->
+    <div id="offline-name-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="jungle-panel rounded-3xl max-w-sm w-full p-6 border border-emerald-400/45 slide-down">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-extrabold text-emerald-300 flex items-center gap-2"><span>👥</span> Player vs Player</h2>
+                <button id="close-offline-modal" type="button" class="text-emerald-200 hover:text-white p-1 rounded-lg cursor-pointer" aria-label="Close">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="flex flex-col gap-3.5">
+                <div>
+                    <label for="offline-p1-input" class="block text-[11px] font-bold uppercase tracking-wider text-emerald-300 mb-1">Player 1 Name (O)</label>
+                    <input id="offline-p1-input" type="text" maxlength="14" placeholder="Player 1" autocomplete="off" class="w-full bg-emerald-950/95 border border-emerald-400/45 focus:border-emerald-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white placeholder-emerald-500/60 focus:outline-none" />
+                </div>
+                <div>
+                    <label for="offline-p2-input" class="block text-[11px] font-bold uppercase tracking-wider text-orange-300 mb-1">Player 2 Name (X)</label>
+                    <input id="offline-p2-input" type="text" maxlength="14" placeholder="Player 2" autocomplete="off" class="w-full bg-emerald-950/95 border border-orange-400/45 focus:border-orange-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white placeholder-emerald-500/60 focus:outline-none" />
+                </div>
+                <button id="start-offline-btn" type="button" class="mt-2 w-full py-3 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-300 hover:brightness-110 text-emerald-950 font-extrabold text-sm shadow-lg transition-all cursor-pointer active:scale-95">
+                    🌴 Start Match
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vs Computer Name Popup -->
+    <div id="computer-name-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="jungle-panel rounded-3xl max-w-sm w-full p-6 border border-amber-400/45 slide-down">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-extrabold text-amber-300 flex items-center gap-2"><span>🦁</span> vs Computer</h2>
+                <button id="close-computer-modal" type="button" class="text-emerald-200 hover:text-white p-1 rounded-lg cursor-pointer" aria-label="Close">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="flex flex-col gap-3.5">
+                <div>
+                    <label for="computer-p1-input" class="block text-[11px] font-bold uppercase tracking-wider text-amber-300 mb-1">Your Name (O)</label>
+                    <input id="computer-p1-input" type="text" maxlength="14" placeholder="Enter your name..." autocomplete="off" class="w-full bg-emerald-950/95 border border-amber-400/45 focus:border-amber-300 rounded-xl px-3.5 py-2.5 text-sm font-bold text-white placeholder-emerald-500/60 focus:outline-none" />
+                </div>
+                <button id="start-computer-btn" type="button" class="mt-2 w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 hover:brightness-110 text-emerald-950 font-extrabold text-sm shadow-lg transition-all cursor-pointer active:scale-95">
+                    🦁 Start Match
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Install Guide Modal (Fallback when browser auto-prompt isn't active) -->
     <div id="install-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
         <div class="jungle-panel rounded-3xl max-w-sm w-full p-6 border border-amber-400/45 text-center">
@@ -294,7 +340,6 @@
         const installModal = document.getElementById('install-modal');
         const closeInstallBtn = document.getElementById('close-install-btn');
 
-        // Hide button only if already running as an installed app
         if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
             installPwaBtn.classList.add('hidden');
         }
@@ -320,6 +365,49 @@
         window.addEventListener('appinstalled', () => { installPwaBtn.classList.add('hidden'); });
 
         document.addEventListener('DOMContentLoaded', () => {
+            // --- Offline & Computer Name Popups ---
+            const offlineModal = document.getElementById('offline-name-modal');
+            const openOfflineBtn = document.getElementById('open-offline-modal-btn');
+            const closeOfflineBtn = document.getElementById('close-offline-modal');
+            const offlineP1Input = document.getElementById('offline-p1-input');
+            const offlineP2Input = document.getElementById('offline-p2-input');
+            const startOfflineBtn = document.getElementById('start-offline-btn');
+
+            function startOfflineGame() {
+                const p1 = offlineP1Input.value.trim() || 'Player 1';
+                const p2 = offlineP2Input.value.trim() || 'Player 2';
+                window.location.href = `offline.html?p1=${encodeURIComponent(p1)}&p2=${encodeURIComponent(p2)}`;
+            }
+            openOfflineBtn.addEventListener('click', () => {
+                offlineModal.classList.remove('hidden');
+                offlineP1Input.focus();
+            });
+            closeOfflineBtn.addEventListener('click', () => offlineModal.classList.add('hidden'));
+            offlineModal.addEventListener('click', (e) => { if (e.target === offlineModal) offlineModal.classList.add('hidden'); });
+            startOfflineBtn.addEventListener('click', startOfflineGame);
+            offlineP1Input.addEventListener('keydown', (e) => { if (e.key === 'Enter') offlineP2Input.focus(); });
+            offlineP2Input.addEventListener('keydown', (e) => { if (e.key === 'Enter') startOfflineGame(); });
+
+            const computerModal = document.getElementById('computer-name-modal');
+            const openComputerBtn = document.getElementById('open-computer-modal-btn');
+            const closeComputerBtn = document.getElementById('close-computer-modal');
+            const computerP1Input = document.getElementById('computer-p1-input');
+            const startComputerBtn = document.getElementById('start-computer-btn');
+
+            function startComputerGame() {
+                const p1 = computerP1Input.value.trim() || 'You';
+                window.location.href = `computer.html?p1=${encodeURIComponent(p1)}`;
+            }
+            openComputerBtn.addEventListener('click', () => {
+                computerModal.classList.remove('hidden');
+                computerP1Input.focus();
+            });
+            closeComputerBtn.addEventListener('click', () => computerModal.classList.add('hidden'));
+            computerModal.addEventListener('click', (e) => { if (e.target === computerModal) computerModal.classList.add('hidden'); });
+            startComputerBtn.addEventListener('click', startComputerGame);
+            computerP1Input.addEventListener('keydown', (e) => { if (e.key === 'Enter') startComputerGame(); });
+
+            // --- Online Lobby ---
             const LOBBY_PREFIX = 'goti4x4-lobby-';
             const PEER_CONFIG = {
                 debug: 1,
