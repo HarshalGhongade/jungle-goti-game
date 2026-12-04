@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#052e16">
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
     <link rel="manifest" href="manifest.json">
     <title>Jungle Goti (4×4) — 2P Offline</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -40,6 +41,8 @@
         @keyframes turnBlinkX { 0%, 100% { transform: scale(1); filter: drop-shadow(0 0 8px rgba(251, 146, 60, 0.8)); opacity: 1; } 50% { transform: scale(1.14); filter: drop-shadow(0 0 20px rgba(253, 224, 71, 0.95)); opacity: 0.72; } }
         .turn-blink-O { animation: turnBlinkO 0.95s ease-in-out infinite; }
         .turn-blink-X { animation: turnBlinkX 0.95s ease-in-out infinite; }
+        @keyframes drawWinLine { from { stroke-dashoffset: 400; } to { stroke-dashoffset: 0; } }
+        .win-strike-line { stroke-dasharray: 400; stroke-dashoffset: 400; animation: drawWinLine 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
         .wood-board { background: radial-gradient(circle at 20% 20%, rgba(16, 185, 129, 0.12), transparent 50%), linear-gradient(145deg, #4a2c16 0%, #2e1a0c 50%, #1a0f07 100%); border: 3px solid #925728; box-shadow: 0 20px 45px rgba(0, 0, 0, 0.72), inset 0 2px 4px rgba(251, 191, 36, 0.2), inset 0 0 22px rgba(0, 0, 0, 0.8); position: relative; }
         .wood-board::before { content: '🌿'; position: absolute; top: -12px; left: 12px; font-size: 20px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6)); pointer-events: none; }
         .wood-board::after { content: '🍃'; position: absolute; bottom: -12px; right: 12px; font-size: 20px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6)); pointer-events: none; }
@@ -55,16 +58,16 @@
 
     <div class="w-full max-w-md flex flex-col gap-3 relative z-10">
         <header class="flex items-center justify-between gap-2 px-1">
-            <div class="flex items-center gap-2.5">
-                <a href="index.html" class="jungle-panel hover:border-amber-400/50 text-emerald-100 p-2 rounded-xl transition-all active:scale-95" aria-label="Back to Menu">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <a href="index.html" class="jungle-panel hover:border-amber-400/50 text-emerald-100 p-2 rounded-xl transition-all active:scale-95 shrink-0" aria-label="Back to Menu">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
                 </a>
-                <div>
+                <div class="min-w-0">
                     <h1 class="text-xl sm:text-2xl font-black tracking-tight bg-gradient-to-r from-emerald-300 via-amber-200 to-orange-300 bg-clip-text text-transparent">🌴 2P Offline</h1>
-                    <p class="text-[11px] text-emerald-200/75">Pass &amp; Play • One Device</p>
+                    <p id="matchup-subtitle" class="text-[11px] text-emerald-200/75 truncate">Player 1 vs Player 2</p>
                 </div>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 shrink-0">
                 <button id="sfx-btn" type="button" class="jungle-panel hover:border-amber-400/50 text-emerald-100 text-xs font-bold px-2.5 py-2 rounded-xl transition-all cursor-pointer active:scale-95" title="Mute/Unmute Sound">🔊</button>
                 <button id="rules-btn" type="button" class="jungle-panel hover:border-amber-400/50 text-emerald-100 text-xs font-bold px-3 py-2 rounded-xl transition-all flex items-center gap-1.5 cursor-pointer active:scale-95"><span>📜</span> Rules</button>
             </div>
@@ -73,23 +76,23 @@
         <section class="jungle-panel rounded-2xl p-3 sm:p-3.5 grid grid-cols-3 items-center gap-2">
             <div id="card-O" class="rounded-xl p-2 text-center transition-all duration-300 border border-transparent">
                 <div class="flex items-center justify-center gap-1.5">
-                    <span class="inline-block w-3 h-3 rounded-full border-2 border-emerald-400 glow-O"></span>
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Player O</span>
+                    <span class="inline-block w-3 h-3 rounded-full border-2 border-emerald-400 glow-O shrink-0"></span>
+                    <span id="label-O" class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 truncate">Player 1</span>
                 </div>
                 <div id="score-O" class="text-2xl font-black text-white mt-0.5">0</div>
                 <div class="text-[10px] text-emerald-200/70 font-medium">Wins</div>
             </div>
             <div class="flex flex-col items-center justify-center text-center">
                 <span class="text-[10px] uppercase tracking-widest text-amber-300/80 font-bold mb-1">Active Turn</span>
-                <div id="turn-pill" class="px-3 py-1 rounded-full text-xs font-extrabold tracking-wide transition-all duration-300 border">Player O</div>
+                <div id="turn-pill" class="px-3 py-1 rounded-full text-xs font-extrabold tracking-wide transition-all duration-300 border max-w-full truncate">Player 1</div>
                 <div class="mt-1.5 flex items-center gap-1 text-[11px] text-emerald-200/80 font-medium">
                     <span>Moves:</span><span id="move-counter" class="text-amber-300 font-extrabold">0</span>
                 </div>
             </div>
             <div id="card-X" class="rounded-xl p-2 text-center transition-all duration-300 border border-transparent">
                 <div class="flex items-center justify-center gap-1.5">
-                    <span class="text-xs font-black text-orange-400 glow-X leading-none">✕</span>
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-orange-300">Player X</span>
+                    <span class="text-xs font-black text-orange-400 glow-X leading-none shrink-0">✕</span>
+                    <span id="label-X" class="text-xs font-extrabold uppercase tracking-wider text-orange-300 truncate">Player 2</span>
                 </div>
                 <div id="score-X" class="text-2xl font-black text-white mt-0.5">0</div>
                 <div class="text-[10px] text-emerald-200/70 font-medium">Wins</div>
@@ -104,10 +107,13 @@
             </div>
         </div>
 
-        <div id="status-bar" class="jungle-panel rounded-xl px-4 py-2 text-center text-xs sm:text-sm font-semibold text-emerald-100">Player O's Turn — Select a goti to move</div>
+        <div id="status-bar" class="jungle-panel rounded-xl px-4 py-2 text-center text-xs sm:text-sm font-semibold text-emerald-100">Player 1's Turn — Select a goti to move</div>
 
         <main class="wood-board rounded-3xl p-3.5 sm:p-4">
-            <div id="board" class="grid grid-cols-4 grid-rows-4 gap-2 sm:gap-3 aspect-square w-full" role="grid" aria-label="4x4 Jungle Goti Board"></div>
+            <div class="relative aspect-square w-full">
+                <div id="board" class="grid grid-cols-4 grid-rows-4 gap-2 sm:gap-3 w-full h-full" role="grid" aria-label="4x4 Jungle Goti Board"></div>
+                <svg id="win-line-svg" class="hidden absolute inset-0 w-full h-full pointer-events-none z-20" viewBox="0 0 400 400"></svg>
+            </div>
         </main>
 
         <footer class="grid grid-cols-2 gap-3">
@@ -151,6 +157,12 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
+            const params = new URLSearchParams(window.location.search);
+            const playerNames = {
+                O: (params.get('p1') || 'Player 1').trim(),
+                X: (params.get('p2') || 'Player 2').trim()
+            };
+
             const GRID_SIZE = 4, TOTAL_CELLS = 16, TURN_SECONDS = 20;
             const INITIAL_O_POSITIONS = [0, 5, 10, 15], INITIAL_X_POSITIONS = [3, 6, 9, 12];
             const WIN_LINES = [[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],[0,4,8,12],[1,5,9,13],[2,6,10,14],[3,7,11,15]];
@@ -160,9 +172,12 @@
             let lastMovedIndex = null, moveCount = 0, winner = null, winningLine = [], winReason = '';
             let scores = JSON.parse(localStorage.getItem(SCORE_KEY) || '{"O":0,"X":0}');
             let lastGotiPos = { O: null, X: null }, gotiStreak = { O: 0, X: 0 }, warningMsg = '';
-            let isMuted = false, timeLeft = TURN_SECONDS, turnInterval = null;
+            let isMuted = false, timeLeft = TURN_SECONDS, turnInterval = null, winPopupTimer = null;
 
-            const boardEl = document.getElementById('board'), statusBarEl = document.getElementById('status-bar');
+            const matchupSubtitleEl = document.getElementById('matchup-subtitle');
+            const labelOEl = document.getElementById('label-O'), labelXEl = document.getElementById('label-X');
+            const boardEl = document.getElementById('board'), winLineSvg = document.getElementById('win-line-svg');
+            const statusBarEl = document.getElementById('status-bar');
             const turnPillEl = document.getElementById('turn-pill'), moveCounterEl = document.getElementById('move-counter');
             const cardOEl = document.getElementById('card-O'), cardXEl = document.getElementById('card-X');
             const scoreOEl = document.getElementById('score-O'), scoreXEl = document.getElementById('score-X');
@@ -173,8 +188,45 @@
             const playAgainBtn = document.getElementById('play-again-btn'), resetBoardBtn = document.getElementById('reset-board-btn'), resetScoresBtn = document.getElementById('reset-scores-btn');
             const rulesBtn = document.getElementById('rules-btn'), rulesModal = document.getElementById('rules-modal'), closeRulesBtn = document.getElementById('close-rules-btn'), gotItBtn = document.getElementById('got-it-btn');
 
+            matchupSubtitleEl.textContent = `${playerNames.O} (O) vs ${playerNames.X} (X)`;
+            labelOEl.textContent = playerNames.O;
+            labelXEl.textContent = playerNames.X;
+
             function saveScores() { localStorage.setItem(SCORE_KEY, JSON.stringify(scores)); }
             function vibrate(pattern) { if (navigator.vibrate) navigator.vibrate(pattern); }
+
+            // --- Winning Line Animation ---
+            function drawWinningLine(line, player) {
+                if (!line || line.length !== 4) return;
+                const first = line[0], last = line[3];
+                const isHorizontal = (line[1] - line[0] === 1);
+                let x1, y1, x2, y2;
+                if (isHorizontal) {
+                    const row = Math.floor(first / GRID_SIZE);
+                    y1 = y2 = row * 100 + 50;
+                    x1 = 26; x2 = 374;
+                } else {
+                    const col = first % GRID_SIZE;
+                    x1 = x2 = col * 100 + 50;
+                    y1 = 26; y2 = 374;
+                }
+                const strokeColor = player === 'O' ? '#34d399' : '#fb923c';
+                const glowColor = player === 'O' ? 'rgba(52,211,153,0.95)' : 'rgba(251,146,60,0.95)';
+                winLineSvg.innerHTML = `
+                    <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
+                        stroke="${strokeColor}" stroke-width="14" stroke-linecap="round"
+                        class="win-strike-line"
+                        style="filter: drop-shadow(0 0 12px ${glowColor}) drop-shadow(0 0 24px #fde047);" />
+                    <line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"
+                        stroke="#fef08a" stroke-width="5" stroke-linecap="round"
+                        class="win-strike-line" />
+                `;
+                winLineSvg.classList.remove('hidden');
+            }
+            function clearWinningLine() {
+                winLineSvg.innerHTML = '';
+                winLineSvg.classList.add('hidden');
+            }
 
             // --- Fireworks & Audio ---
             const fireworksCanvas = document.getElementById('fireworks-canvas'), fwCtx = fireworksCanvas.getContext('2d'), winAudio = document.getElementById('win-audio');
@@ -248,10 +300,15 @@
                 stopTurnTimer(); vibrate([100, 50, 120]);
                 winner = player; winningLine = line; winReason = reason;
                 scores[player] += 1; saveScores(); selectedIndex = null; validTargets = [];
-                congratsOverlay.classList.remove('hidden');
-                winnerTitleEl.textContent = `Player ${player} — WIN! 🏆`;
-                winnerSubtitleEl.textContent = `${reason} (${moveCount} moves)`;
-                startCelebration();
+                drawWinningLine(line, player);
+                const delay = (line && line.length === 4) ? 950 : 250;
+                if (winPopupTimer) clearTimeout(winPopupTimer);
+                winPopupTimer = setTimeout(() => {
+                    congratsOverlay.classList.remove('hidden');
+                    winnerTitleEl.textContent = `${playerNames[player]} — WIN! 🏆`;
+                    winnerSubtitleEl.textContent = `${reason} (${moveCount} moves)`;
+                    startCelebration();
+                }, delay);
             }
             function getPieceSVG(player, animate, isTurnBlink) {
                 const animClass = animate ? 'piece-moved' : (isTurnBlink ? (player === 'O' ? 'turn-blink-O' : 'turn-blink-X') : '');
@@ -269,7 +326,7 @@
                 if (winResult) declareWinner(winResult.player, winResult.line, `Aligned all 4 gotis in a straight ${winResult.orientation}!`);
                 else {
                     currentPlayer = currentPlayer === 'O' ? 'X' : 'O';
-                    if (!hasAnyValidMove(currentPlayer)) { const trapped = currentPlayer; declareWinner(trapped === 'O' ? 'X' : 'O', [], `Player ${trapped} has no legal moves left!`); }
+                    if (!hasAnyValidMove(currentPlayer)) { const trapped = currentPlayer; declareWinner(trapped === 'O' ? 'X' : 'O', [], `${playerNames[trapped]} has no legal moves left!`); }
                     else startTurnTimer();
                 }
                 render();
@@ -290,7 +347,8 @@
             }
 
             function resetBoard() {
-                stopCelebration(); congratsOverlay.classList.add('hidden');
+                if (winPopupTimer) { clearTimeout(winPopupTimer); winPopupTimer = null; }
+                clearWinningLine(); stopCelebration(); congratsOverlay.classList.add('hidden');
                 board = createInitialBoard(); currentPlayer = 'O'; selectedIndex = null; validTargets = []; lastMovedIndex = null; moveCount = 0; winner = null; winningLine = []; winReason = ''; lastGotiPos = { O: null, X: null }; gotiStreak = { O: 0, X: 0 }; warningMsg = '';
                 startTurnTimer(); render();
             }
@@ -301,14 +359,15 @@
                 else if (!winner && currentPlayer === 'X') { cardXEl.className = 'rounded-xl p-2 text-center transition-all duration-300 border border-orange-400/60 bg-orange-950/50 shadow-lg'; cardOEl.className = 'rounded-xl p-2 text-center transition-all duration-300 border border-transparent opacity-70'; }
                 else { cardOEl.className = 'rounded-xl p-2 text-center border border-transparent'; cardXEl.className = 'rounded-xl p-2 text-center border border-transparent'; }
 
-                turnPillEl.textContent = winner ? `${winner} Wins!` : `Player ${currentPlayer}`;
-                turnPillEl.className = (winner || currentPlayer) === 'O' ? 'px-3 py-1 rounded-full text-xs font-extrabold tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-400/50' : 'px-3 py-1 rounded-full text-xs font-extrabold tracking-wide bg-orange-500/20 text-orange-300 border border-orange-400/50';
+                turnPillEl.textContent = winner ? `${playerNames[winner]} Wins!` : playerNames[currentPlayer];
+                turnPillEl.className = (winner || currentPlayer) === 'O' ? 'px-3 py-1 rounded-full text-xs font-extrabold tracking-wide bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 max-w-full truncate' : 'px-3 py-1 rounded-full text-xs font-extrabold tracking-wide bg-orange-500/20 text-orange-300 border border-orange-400/50 max-w-full truncate';
 
                 if (!winner) {
                     const color = currentPlayer === 'O' ? 'text-emerald-300' : 'text-orange-300';
+                    const name = playerNames[currentPlayer];
                     if (warningMsg) statusBarEl.innerHTML = `<span class="font-extrabold text-amber-300">${warningMsg}</span>`;
-                    else if (selectedIndex !== null) statusBarEl.innerHTML = validTargets.length === 0 ? `<span class="font-extrabold ${color}">Goti blocked!</span> — Choose another goti` : `<span class="font-extrabold ${color}">Player ${currentPlayer}'s Turn</span> — Tap a glowing box`;
-                    else statusBarEl.innerHTML = `<span class="font-extrabold ${color}">Player ${currentPlayer}'s Turn</span> — Select a goti to move`;
+                    else if (selectedIndex !== null) statusBarEl.innerHTML = validTargets.length === 0 ? `<span class="font-extrabold ${color}">Goti blocked!</span> — Choose another goti` : `<span class="font-extrabold ${color}">${name}'s Turn</span> — Tap a glowing box`;
+                    else statusBarEl.innerHTML = `<span class="font-extrabold ${color}">${name}'s Turn</span> — Select a goti to move`;
                 }
 
                 boardEl.innerHTML = '';
