@@ -1,6 +1,6 @@
 {
-  "name": "Jungle Goti 4x4",
-  "short_name": "Jungle Goti",
+  "name": "LineCraft",
+  "short_name": "LineCraft",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
