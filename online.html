@@ -131,7 +131,7 @@
 
         <main class="wood-board rounded-3xl p-3.5 sm:p-4">
             <div class="relative aspect-square w-full">
-                <div id="board" class="grid grid-cols-4 grid-rows-4 gap-2 sm:gap-3 w-full h-full" role="grid" aria-label="4x4 Jungle Goti Board"></div>
+                <div id="board" class="grid grid-cols-4 grid-rows-4 gap-2 sm:gap-3 w-full h-full" role="grid" aria-label="4x4 Linecraft Board"></div>
                 <svg id="win-line-svg" class="hidden absolute inset-0 w-full h-full pointer-events-none z-20" viewBox="0 0 400 400"></svg>
             </div>
         </main>
@@ -158,7 +158,7 @@
         <canvas id="fireworks-canvas" class="fixed inset-0 w-full h-full pointer-events-none z-0"></canvas>
         <div class="congrats-pop relative z-10 jungle-panel rounded-3xl max-w-sm w-full p-6 sm:p-7 text-center border-2 border-amber-400/70 shadow-2xl">
             <div id="result-icon" class="text-4xl sm:text-5xl mb-2">🏆🌴🎆</div>
-            <div id="result-badge" class="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300">Jungle Champion</div>
+            <div id="result-badge" class="text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300">Linecraft Champion</div>
             <h2 id="result-heading" class="text-3xl sm:text-4xl font-extrabold mt-1 bg-gradient-to-r from-amber-200 via-yellow-300 to-emerald-300 bg-clip-text text-transparent drop-shadow">Congratulations!</h2>
             <p id="winner-title" class="text-lg sm:text-xl font-extrabold text-white mt-2"></p>
             <p id="winner-subtitle" class="text-xs sm:text-sm text-emerald-200/90 mt-1"></p>
@@ -187,7 +187,7 @@
     <div id="rules-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
         <div class="jungle-panel rounded-3xl max-w-sm w-full p-6 border border-amber-400/35">
             <div class="flex items-center justify-between mb-4">
-                <h2 class="text-lg font-extrabold text-amber-300 flex items-center gap-2"><span>🌿</span> Jungle Goti Rules</h2>
+                <h2 class="text-lg font-extrabold text-amber-300 flex items-center gap-2"><span>🌿</span> Linecraft Rules</h2>
                 <button id="close-rules-btn" type="button" class="text-emerald-200 hover:text-white p-1 rounded-lg cursor-pointer"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg></button>
             </div>
             <ul class="space-y-3 text-xs sm:text-sm text-emerald-100/90 leading-relaxed">
@@ -206,6 +206,36 @@
             const myOnlineRole = params.get('role') === 'X' ? 'X' : (params.get('role') === 'O' ? 'O' : null);
             let playerNames = { O: (params.get('p1') || 'Player O').trim(), X: (params.get('p2') || 'Player X').trim() };
             if (!roomCode || !myOnlineRole) { window.location.replace('index.html'); return; }
+
+            // --- Backup Friend Sync Storage (matches index.html) ---
+            const USER_ID_KEY = 'linecraft_user_id';
+            const FRIENDS_KEY = 'linecraft_friends';
+            function getOrCreateUserId() {
+                let id = localStorage.getItem(USER_ID_KEY);
+                if (!id) {
+                    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+                    id = 'u';
+                    for (let i = 0; i < 9; i++) id += chars.charAt(Math.floor(Math.random() * chars.length));
+                    localStorage.setItem(USER_ID_KEY, id);
+                }
+                return id;
+            }
+            const myUserId = getOrCreateUserId();
+            function saveFriendBackup(friendId, friendName) {
+                if (!friendId || friendId === myUserId) return;
+                try {
+                    const list = JSON.parse(localStorage.getItem(FRIENDS_KEY) || '[]');
+                    const cleanName = (friendName || 'Friend').trim();
+                    const existing = list.find(f => f.id === friendId);
+                    if (existing) {
+                        existing.name = cleanName;
+                        existing.lastPlayed = Date.now();
+                    } else {
+                        list.unshift({ id: friendId, name: cleanName, lastPlayed: Date.now() });
+                    }
+                    localStorage.setItem(FRIENDS_KEY, JSON.stringify(list));
+                } catch (e) {}
+            }
 
             const GRID_SIZE = 4, TOTAL_CELLS = 16, TURN_SECONDS = 20;
             const INITIAL_O_POSITIONS = [0, 5, 10, 15], INITIAL_X_POSITIONS = [3, 6, 9, 12];
@@ -289,7 +319,7 @@
             // --- WhatsApp Invite ---
             whatsappBtn.addEventListener('click', () => {
                 const baseUrl = window.location.href.split('online.html')[0] + 'index.html';
-                const text = `🌴 Join my Jungle Goti 4×4 Live Match!\n🔑 Room Code: *${roomCode}*\n🎮 Play here: ${baseUrl}`;
+                const text = `🌴 Join my Linecraft 4×4 Live Match!\n🔑 Room Code: *${roomCode}*\n🎮 Play here: ${baseUrl}`;
                 window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
             });
 
@@ -401,7 +431,7 @@
                     if (isMeWinner) {
                         vibrate([100, 50, 120]);
                         resultIconEl.textContent = '🏆🌴🎆';
-                        resultBadgeEl.textContent = 'Jungle Champion';
+                        resultBadgeEl.textContent = 'Linecraft Champion';
                         resultBadgeEl.className = 'text-xs font-extrabold uppercase tracking-[0.22em] text-amber-300';
                         resultHeadingEl.textContent = 'Congratulations!';
                         resultHeadingEl.className = 'text-3xl sm:text-4xl font-extrabold mt-1 bg-gradient-to-r from-amber-200 via-yellow-300 to-emerald-300 bg-clip-text text-transparent drop-shadow';
@@ -461,6 +491,8 @@
                 conn.on('open', () => {
                     isOnlineConnected = true; remotePeerId = conn.peer;
                     connDotEl.textContent = '● Connected'; connDotEl.className = 'text-emerald-400 font-bold';
+                    // Share userId so both devices guarantee saving each other in Friends List
+                    try { conn.send({ type: 'FRIEND_ID', userId: myUserId, name: getPlayerName(myOnlineRole) }); } catch (e) {}
                     if (myOnlineRole === 'O') conn.send({ type: 'SYNC_STATE', board, currentPlayer, moveCount, scores, playerNames, lastGotiPos, gotiStreak });
                     if (isMicOn && localStream && !activeCall) startVoiceCall();
                     startTurnTimer(); render();
@@ -468,7 +500,8 @@
 
                 conn.on('data', (data) => {
                     if (!data || typeof data !== 'object') return;
-                    if (data.type === 'MOVE') { executeMove(data.from, data.to); render(); }
+                    if (data.type === 'FRIEND_ID') { saveFriendBackup(data.userId, data.name); }
+                    else if (data.type === 'MOVE') { executeMove(data.from, data.to); render(); }
                     else if (data.type === 'EMOJI') { showEmojiToast(data.emoji, data.sender || 'Friend'); vibrate(15); }
                     else if (data.type === 'REMATCH_REQ') { rematchMsgEl.textContent = `${data.from || 'Opponent'} wants a rematch!`; rematchModal.classList.remove('hidden'); vibrate(60); }
                     else if (data.type === 'REMATCH_ACCEPT') { rematchModal.classList.add('hidden'); resetBoard(); }
