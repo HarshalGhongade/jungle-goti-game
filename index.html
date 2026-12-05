@@ -55,6 +55,11 @@
             to { opacity: 1; transform: translateY(0); }
         }
         .slide-down { animation: slideDown 0.25s ease-out forwards; }
+        @keyframes toastIn {
+            from { opacity: 0; transform: translate(-50%, -16px); }
+            to { opacity: 1; transform: translate(-50%, 0); }
+        }
+        .toast-in { animation: toastIn 0.3s ease-out forwards; }
     </style>
 </head>
 <body class="min-h-screen text-emerald-50 font-sans antialiased flex flex-col items-center justify-center p-5 selection:bg-amber-400/30 relative">
@@ -64,6 +69,15 @@
     <div class="firefly" style="top: 68%; left: 14%; animation-delay: 3.2s;"></div>
     <div class="firefly" style="top: 82%; left: 82%; animation-delay: 0.9s;"></div>
     <div class="firefly" style="top: 48%; left: 92%; animation-delay: 4.1s;"></div>
+
+    <!-- Online Friend Notification Toast -->
+    <div id="friend-toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-sm jungle-panel border border-emerald-400/70 rounded-2xl px-4 py-3 shadow-2xl flex items-center gap-3 toast-in">
+        <span class="w-3 h-3 rounded-full bg-emerald-400 animate-ping shrink-0"></span>
+        <div class="flex-1 min-w-0">
+            <p id="friend-toast-text" class="text-xs sm:text-sm font-extrabold text-white truncate">Friend is Online!</p>
+            <p class="text-[11px] text-emerald-200/80">Friends section se direct match bhejein</p>
+        </div>
+    </div>
 
     <div class="w-full max-w-md flex flex-col gap-5 relative z-10">
         <!-- Jungle Brand Header -->
@@ -89,7 +103,7 @@
             <p class="text-xs sm:text-sm text-emerald-200/75 mt-1">Select your adventure mode to begin</p>
         </header>
 
-        <!-- 3 Game Mode Cards -->
+        <!-- Game Mode Cards + Friends Section -->
         <main class="flex flex-col gap-3.5">
             <!-- Mode 1: Player vs Player Offline -->
             <button id="open-offline-modal-btn" type="button" class="w-full text-left mode-card jungle-panel hover:border-emerald-400/60 rounded-2xl p-4 sm:p-5 flex items-center gap-4 group cursor-pointer">
@@ -205,7 +219,7 @@
                             <span id="waiting-status-text">Waiting for friend to join...</span>
                         </div>
                         <p class="text-[11px] text-emerald-200/75">
-                            Jaise hi aapka friend code daalkar join karega, dono automatically game me enter ho jayenge.
+                            Jaise hi aapka friend code daalkar join karega, dono automatically game me enter ho jayenge aur Friends List me add ho jayenge.
                         </p>
 
                         <button id="cancel-room-btn" type="button" class="w-full py-2.5 rounded-xl bg-emerald-900/70 hover:bg-red-950/80 text-orange-200 border border-orange-500/35 font-bold text-xs cursor-pointer active:scale-95">
@@ -214,6 +228,29 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Friends Section -->
+            <section class="jungle-panel rounded-2xl border border-emerald-400/35 p-4 sm:p-5 flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xl">🤝</span>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 class="text-sm sm:text-base font-extrabold text-white">Friends</h2>
+                                <span id="online-friends-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">0 Online</span>
+                            </div>
+                            <p class="text-[11px] text-emerald-200/70">Online friends ko direct match invite bhejein</p>
+                        </div>
+                    </div>
+                    <button id="refresh-friends-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-400/30 text-emerald-200 text-xs font-bold cursor-pointer active:scale-95" title="Check Online Status">
+                        🔄
+                    </button>
+                </div>
+
+                <div id="friends-list" class="flex flex-col gap-2">
+                    <!-- Dynamic friend rows render here -->
+                </div>
+            </section>
         </main>
 
         <!-- Footer: Rules + Always-Visible PWA Install Button -->
@@ -225,6 +262,31 @@
                 📲 Install App
             </button>
         </footer>
+    </div>
+
+    <!-- Incoming Friend Challenge Modal -->
+    <div id="incoming-invite-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="jungle-panel rounded-3xl max-w-xs w-full p-6 text-center border-2 border-emerald-400/60 slide-down">
+            <div class="text-4xl mb-2">⚔️🌴</div>
+            <h3 class="text-lg font-extrabold text-amber-300">Match Invite!</h3>
+            <p id="incoming-invite-msg" class="text-sm text-emerald-100 mt-2">Friend wants to play Linecraft with you!</p>
+            <div class="mt-5 grid grid-cols-2 gap-2.5">
+                <button id="accept-invite-btn" type="button" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-extrabold text-sm cursor-pointer active:scale-95">✅ Accept</button>
+                <button id="decline-invite-btn" type="button" class="py-2.5 rounded-xl bg-orange-950 hover:bg-orange-900 border border-orange-400/40 text-orange-200 font-bold text-sm cursor-pointer active:scale-95">❌ Decline</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Waiting for Friend to Accept Challenge Modal -->
+    <div id="outgoing-invite-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+        <div class="jungle-panel rounded-3xl max-w-xs w-full p-6 text-center border border-amber-400/50 slide-down">
+            <div class="text-4xl mb-2">⏳⚔️</div>
+            <h3 class="text-lg font-extrabold text-amber-300">Invite Sent!</h3>
+            <p id="outgoing-invite-msg" class="text-sm text-emerald-100 mt-2">Waiting for friend to accept...</p>
+            <button id="cancel-invite-btn" type="button" class="mt-5 w-full py-2.5 rounded-xl bg-emerald-900/80 hover:bg-red-950/80 text-orange-200 border border-orange-500/35 font-bold text-xs cursor-pointer active:scale-95">
+                Cancel Invite
+            </button>
+        </div>
     </div>
 
     <!-- Offline Mode Name Popup -->
@@ -273,11 +335,11 @@
         </div>
     </div>
 
-    <!-- Install Guide Modal (Fallback when browser auto-prompt isn't active) -->
+    <!-- Install Guide Modal -->
     <div id="install-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
         <div class="jungle-panel rounded-3xl max-w-sm w-full p-6 border border-amber-400/45 text-center">
             <div class="text-4xl mb-2">📲🌴</div>
-            <h2 class="text-lg font-extrabold text-amber-300">Install Jungle Goti App</h2>
+            <h2 class="text-lg font-extrabold text-amber-300">Install Linecraft App</h2>
             <p class="text-xs text-emerald-200/85 mt-1">Full-screen app ki tarah khelne ke liye:</p>
             <div class="mt-4 text-left space-y-2.5 text-xs sm:text-sm text-emerald-100/95 bg-emerald-950/70 p-3.5 rounded-2xl border border-emerald-400/20">
                 <p><strong class="text-emerald-300">Android (Chrome):</strong> Upar right mein <strong>⋮ (3 dots)</strong> dabao → <strong>"Add to Home screen"</strong> ya <strong>"Install app"</strong> par click karo.</p>
@@ -295,7 +357,7 @@
         <div class="jungle-panel rounded-3xl max-w-sm w-full p-6 border border-amber-400/35">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-lg font-extrabold text-amber-300 flex items-center gap-2">
-                    <span>🌿</span> Jungle Goti Rules
+                    <span>🌿</span> Linecraft Rules
                 </h2>
                 <button id="close-rules-btn" type="button" class="text-emerald-200 hover:text-white p-1 rounded-lg cursor-pointer" aria-label="Close rules">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -365,6 +427,101 @@
         window.addEventListener('appinstalled', () => { installPwaBtn.classList.add('hidden'); });
 
         document.addEventListener('DOMContentLoaded', () => {
+            // --- Persistent User Identity & Friends Storage ---
+            const USER_ID_KEY = 'linecraft_user_id';
+            const USER_NAME_KEY = 'linecraft_user_name';
+            const FRIENDS_KEY = 'linecraft_friends';
+            const PRESENCE_PREFIX = 'lc-presence-';
+
+            function getOrCreateUserId() {
+                let id = localStorage.getItem(USER_ID_KEY);
+                if (!id) {
+                    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+                    id = 'u';
+                    for (let i = 0; i < 9; i++) id += chars.charAt(Math.floor(Math.random() * chars.length));
+                    localStorage.setItem(USER_ID_KEY, id);
+                }
+                return id;
+            }
+
+            const myUserId = getOrCreateUserId();
+            function getMyName() {
+                const inputVal = (document.getElementById('player-name-input')?.value || '').trim();
+                if (inputVal) {
+                    localStorage.setItem(USER_NAME_KEY, inputVal);
+                    return inputVal;
+                }
+                return localStorage.getItem(USER_NAME_KEY) || 'Player';
+            }
+
+            function loadFriends() {
+                try { return JSON.parse(localStorage.getItem(FRIENDS_KEY) || '[]'); }
+                catch (e) { return []; }
+            }
+
+            function saveFriends(list) {
+                localStorage.setItem(FRIENDS_KEY, JSON.stringify(list));
+            }
+
+            function addOrUpdateFriend(friendId, friendName) {
+                if (!friendId || friendId === myUserId) return;
+                const friends = loadFriends();
+                const cleanName = (friendName || 'Friend').trim();
+                const existing = friends.find(f => f.id === friendId);
+                if (existing) {
+                    existing.name = cleanName;
+                    existing.lastPlayed = Date.now();
+                } else {
+                    friends.unshift({ id: friendId, name: cleanName, lastPlayed: Date.now() });
+                }
+                saveFriends(friends);
+                renderFriendsList();
+            }
+
+            function removeFriend(friendId) {
+                const friends = loadFriends().filter(f => f.id !== friendId);
+                saveFriends(friends);
+                delete friendOnlineMap[friendId];
+                if (friendConns[friendId]) {
+                    try { friendConns[friendId].close(); } catch (e) {}
+                    delete friendConns[friendId];
+                }
+                renderFriendsList();
+            }
+
+            // --- Notification Sound & Toast ---
+            let toastTimer = null;
+            function playNotifyBeep() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    const ctx = new AudioCtx();
+                    const now = ctx.currentTime;
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(660, now);
+                    osc.frequency.setValueAtTime(880, now + 0.1);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } catch (e) {}
+            }
+
+            function showFriendToast(message) {
+                const toast = document.getElementById('friend-toast');
+                const toastText = document.getElementById('friend-toast-text');
+                toastText.textContent = message;
+                toast.classList.remove('hidden');
+                playNotifyBeep();
+                if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+                if (toastTimer) clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => toast.classList.add('hidden'), 4000);
+            }
+
             // --- Offline & Computer Name Popups ---
             const offlineModal = document.getElementById('offline-name-modal');
             const openOfflineBtn = document.getElementById('open-offline-modal-btn');
@@ -407,10 +564,10 @@
             startComputerBtn.addEventListener('click', startComputerGame);
             computerP1Input.addEventListener('keydown', (e) => { if (e.key === 'Enter') startComputerGame(); });
 
-            // --- Online Lobby ---
+            // --- Online Lobby & Shared PeerJS Config ---
             const LOBBY_PREFIX = 'goti4x4-lobby-';
             const PEER_CONFIG = {
-                debug: 1,
+                debug: 0,
                 config: {
                     iceServers: [
                         { urls: 'stun:stun.l.google.com:19302' },
@@ -450,6 +607,14 @@
             const waitingStatusText = document.getElementById('waiting-status-text');
             const cancelRoomBtn = document.getElementById('cancel-room-btn');
 
+            // Pre-fill saved name
+            const savedName = localStorage.getItem(USER_NAME_KEY);
+            if (savedName) playerNameInput.value = savedName;
+            playerNameInput.addEventListener('input', () => {
+                const v = playerNameInput.value.trim();
+                if (v) localStorage.setItem(USER_NAME_KEY, v);
+            });
+
             function showError(msg) {
                 lobbyError.textContent = msg;
                 lobbyError.classList.remove('hidden');
@@ -479,6 +644,7 @@
                 redirected = true;
                 try { if (conn) conn.close(); } catch (e) {}
                 try { if (peer) peer.destroy(); } catch (e) {}
+                try { if (presencePeer) presencePeer.destroy(); } catch (e) {}
                 const q = `room=${encodeURIComponent(code)}&role=${role}&p1=${encodeURIComponent(p1Name)}&p2=${encodeURIComponent(p2Name)}`;
                 window.location.href = `online.html?${q}`;
             }
@@ -500,13 +666,14 @@
 
             shareWaBtn.addEventListener('click', () => {
                 if (!currentCode) return;
-                const text = `🌴 Join my Jungle Goti 4×4 Live Match!\n🔑 Room Code: *${currentCode}*\n🎮 Play here: ${window.location.href}`;
+                const text = `🌴 Join my Linecraft 4×4 Live Match!\n🔑 Room Code: *${currentCode}*\n🎮 Play here: ${window.location.href}`;
                 window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
             });
 
             createRoomBtn.addEventListener('click', () => {
                 const hostName = playerNameInput.value.trim();
                 if (hostName.length < 1) { showError('Please enter your name before creating a room!'); playerNameInput.focus(); return; }
+                localStorage.setItem(USER_NAME_KEY, hostName);
                 if (typeof Peer === 'undefined') { showError('Internet connection required for Online Mode.'); return; }
                 cleanupLobby();
                 currentCode = generateCode();
@@ -523,8 +690,10 @@
                     conn.on('data', (data) => {
                         if (data && data.type === 'GUEST_READY') {
                             const guestName = (data.name || 'Player 2').trim();
+                            // Auto-save guest as friend!
+                            if (data.userId) addOrUpdateFriend(data.userId, guestName);
                             waitingStatusText.textContent = `${hostName} vs ${guestName} — Starting!`;
-                            try { conn.send({ type: 'START_GAME', room: currentCode, hostName, guestName }); } catch (e) {}
+                            try { conn.send({ type: 'START_GAME', room: currentCode, hostName, guestName, hostId: myUserId }); } catch (e) {}
                             setTimeout(() => goToOnlineGame(currentCode, 'O', hostName, guestName), 350);
                         }
                     });
@@ -535,6 +704,7 @@
             function handleJoin() {
                 const guestName = playerNameInput.value.trim();
                 if (guestName.length < 1) { showError('Please enter your name before joining a room!'); playerNameInput.focus(); return; }
+                localStorage.setItem(USER_NAME_KEY, guestName);
                 const code = joinRoomInput.value.trim().toUpperCase();
                 if (code.length < 4) { showError('Please enter a valid 5-letter Room Code.'); joinRoomInput.focus(); return; }
                 if (typeof Peer === 'undefined') { showError('Internet connection required for Online Mode.'); return; }
@@ -549,7 +719,11 @@
                 peer.on('open', () => {
                     waitingStatusText.textContent = 'Joining room ' + code + '...';
                     conn = peer.connect(LOBBY_PREFIX + code, { reliable: true, serialization: 'json' });
-                    const sendReady = () => { if (conn && conn.open) { try { conn.send({ type: 'GUEST_READY', name: guestName }); } catch (e) {} } };
+                    const sendReady = () => {
+                        if (conn && conn.open) {
+                            try { conn.send({ type: 'GUEST_READY', name: guestName, userId: myUserId }); } catch (e) {}
+                        }
+                    };
                     conn.on('open', () => {
                         if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
                         waitingStatusText.textContent = 'Connected! Starting match...';
@@ -561,6 +735,8 @@
                             if (guestPingTimer) { clearInterval(guestPingTimer); guestPingTimer = null; }
                             if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
                             const hostName = (data.hostName || 'Player 1').trim();
+                            // Auto-save host as friend!
+                            if (data.hostId) addOrUpdateFriend(data.hostId, hostName);
                             waitingStatusText.textContent = `${hostName} vs ${guestName} — Starting!`;
                             setTimeout(() => goToOnlineGame(code, 'X', hostName, guestName), 450);
                         }
@@ -586,6 +762,246 @@
                 copyCodeBtn.textContent = 'Copied!';
                 setTimeout(() => { copyCodeBtn.textContent = 'Copy'; }, 1500);
             });
+
+            // ============================================================
+            // --- FRIENDS PRESENCE & DIRECT INVITE SYSTEM (PeerJS) ---
+            // ============================================================
+            const friendsListEl = document.getElementById('friends-list');
+            const onlineFriendsBadge = document.getElementById('online-friends-badge');
+            const refreshFriendsBtn = document.getElementById('refresh-friends-btn');
+            const incomingInviteModal = document.getElementById('incoming-invite-modal');
+            const incomingInviteMsg = document.getElementById('incoming-invite-msg');
+            const acceptInviteBtn = document.getElementById('accept-invite-btn');
+            const declineInviteBtn = document.getElementById('decline-invite-btn');
+            const outgoingInviteModal = document.getElementById('outgoing-invite-modal');
+            const outgoingInviteMsg = document.getElementById('outgoing-invite-msg');
+            const cancelInviteBtn = document.getElementById('cancel-invite-btn');
+
+            let presencePeer = null;
+            const friendOnlineMap = {};   // { [friendId]: boolean }
+            const friendConns = {};       // { [friendId]: DataConnection }
+            let pendingIncoming = null;   // { conn, fromId, fromName, roomCode }
+            let pendingOutgoing = null;   // { conn, friendId, friendName, roomCode }
+
+            function setFriendOnline(friendId, isOnline, friendName) {
+                const wasOnline = !!friendOnlineMap[friendId];
+                friendOnlineMap[friendId] = isOnline;
+                if (isOnline && !wasOnline) {
+                    const f = loadFriends().find(x => x.id === friendId);
+                    const displayName = friendName || (f ? f.name : 'Friend');
+                    showFriendToast(`🟢 ${displayName} is Online!`);
+                }
+                renderFriendsList();
+            }
+
+            function renderFriendsList() {
+                const friends = loadFriends();
+                const onlineCount = friends.filter(f => friendOnlineMap[f.id]).length;
+                onlineFriendsBadge.textContent = `${onlineCount} Online`;
+
+                if (friends.length === 0) {
+                    friendsListEl.innerHTML = `
+                        <div class="text-center py-4 px-3 rounded-xl bg-emerald-950/50 border border-emerald-500/15">
+                            <p class="text-xs font-semibold text-emerald-200/80">Abhi koi friend add nahi hai.</p>
+                            <p class="text-[11px] text-emerald-300/60 mt-1">Pehli baar kisi friend ke saath Room Code se khelo — wo automatically yahan add ho jayega!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                // Sort online friends on top
+                const sorted = [...friends].sort((a, b) => (friendOnlineMap[b.id] ? 1 : 0) - (friendOnlineMap[a.id] ? 1 : 0));
+                friendsListEl.innerHTML = '';
+
+                sorted.forEach(friend => {
+                    const isOnline = !!friendOnlineMap[friend.id];
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 bg-emerald-950/75 border ' + (isOnline ? 'border-emerald-400/45' : 'border-emerald-500/15') + ' rounded-xl px-3 py-2.5';
+
+                    const left = document.createElement('div');
+                    left.className = 'flex items-center gap-2.5 min-w-0';
+                    left.innerHTML = `
+                        <span class="w-2.5 h-2.5 rounded-full shrink-0 ${isOnline ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-emerald-800'}"></span>
+                        <div class="min-w-0">
+                            <p class="text-xs sm:text-sm font-extrabold text-white truncate">${friend.name}</p>
+                            <p class="text-[10px] font-bold ${isOnline ? 'text-emerald-300' : 'text-emerald-400/50'}">${isOnline ? 'Online' : 'Offline'}</p>
+                        </div>
+                    `;
+
+                    const right = document.createElement('div');
+                    right.className = 'flex items-center gap-1.5 shrink-0';
+
+                    if (isOnline) {
+                        const playBtn = document.createElement('button');
+                        playBtn.type = 'button';
+                        playBtn.className = 'px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-400 to-teal-300 hover:brightness-110 text-emerald-950 text-xs font-extrabold cursor-pointer active:scale-95';
+                        playBtn.textContent = '⚔️ Play';
+                        playBtn.addEventListener('click', () => sendGameInvite(friend));
+                        right.appendChild(playBtn);
+                    }
+
+                    const delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'p-1.5 rounded-lg text-emerald-400/50 hover:text-orange-300 hover:bg-orange-950/50 text-xs cursor-pointer';
+                    delBtn.title = 'Remove Friend';
+                    delBtn.textContent = '✕';
+                    delBtn.addEventListener('click', () => removeFriend(friend.id));
+                    right.appendChild(delBtn);
+
+                    row.appendChild(left);
+                    row.appendChild(right);
+                    friendsListEl.appendChild(row);
+                });
+            }
+
+            function bindPresenceConnection(c, friendId) {
+                friendConns[friendId] = c;
+
+                c.on('open', () => {
+                    try { c.send({ type: 'HELLO', userId: myUserId, name: getMyName() }); } catch (e) {}
+                });
+
+                c.on('data', (data) => {
+                    if (!data || typeof data !== 'object') return;
+                    const senderId = data.userId || friendId;
+
+                    if (data.type === 'HELLO') {
+                        if (senderId) {
+                            addOrUpdateFriend(senderId, data.name);
+                            setFriendOnline(senderId, true, data.name);
+                        }
+                        try { c.send({ type: 'HELLO_ACK', userId: myUserId, name: getMyName() }); } catch (e) {}
+                    } else if (data.type === 'HELLO_ACK') {
+                        if (senderId) {
+                            addOrUpdateFriend(senderId, data.name);
+                            setFriendOnline(senderId, true, data.name);
+                        }
+                    } else if (data.type === 'GAME_INVITE') {
+                        pendingIncoming = { conn: c, fromId: data.fromId, fromName: data.fromName || 'Friend', roomCode: data.roomCode };
+                        incomingInviteMsg.textContent = `${pendingIncoming.fromName} ne aapko Linecraft match ke liye invite kiya hai!`;
+                        incomingInviteModal.classList.remove('hidden');
+                        playNotifyBeep();
+                        if (navigator.vibrate) navigator.vibrate([100, 60, 100]);
+                    } else if (data.type === 'INVITE_ACCEPT') {
+                        if (pendingOutgoing && pendingOutgoing.roomCode === data.roomCode) {
+                            outgoingInviteModal.classList.add('hidden');
+                            const myName = getMyName();
+                            const guestName = (data.guestName || pendingOutgoing.friendName || 'Friend').trim();
+                            goToOnlineGame(data.roomCode, 'O', myName, guestName);
+                        }
+                    } else if (data.type === 'INVITE_DECLINE') {
+                        if (pendingOutgoing && pendingOutgoing.roomCode === data.roomCode) {
+                            outgoingInviteMsg.textContent = `❌ ${pendingOutgoing.friendName} ne invite decline kar diya.`;
+                            setTimeout(() => {
+                                outgoingInviteModal.classList.add('hidden');
+                                pendingOutgoing = null;
+                            }, 1600);
+                        }
+                    } else if (data.type === 'INVITE_CANCEL') {
+                        if (pendingIncoming && pendingIncoming.roomCode === data.roomCode) {
+                            incomingInviteModal.classList.add('hidden');
+                            pendingIncoming = null;
+                        }
+                    }
+                });
+
+                c.on('close', () => {
+                    if (friendConns[friendId] === c) delete friendConns[friendId];
+                    setFriendOnline(friendId, false);
+                });
+
+                c.on('error', () => {
+                    if (friendConns[friendId] === c) delete friendConns[friendId];
+                    setFriendOnline(friendId, false);
+                });
+            }
+
+            function checkFriendsOnline() {
+                if (!presencePeer || presencePeer.disconnected || presencePeer.destroyed) return;
+                const friends = loadFriends();
+                friends.forEach(friend => {
+                    const existing = friendConns[friend.id];
+                    if (existing && existing.open) {
+                        setFriendOnline(friend.id, true, friend.name);
+                        return;
+                    }
+                    try {
+                        const c = presencePeer.connect(PRESENCE_PREFIX + friend.id, { reliable: true, serialization: 'json' });
+                        bindPresenceConnection(c, friend.id);
+                    } catch (e) {}
+                });
+            }
+
+            function sendGameInvite(friend) {
+                const c = friendConns[friend.id];
+                if (!c || !c.open) {
+                    setFriendOnline(friend.id, false);
+                    return;
+                }
+                const roomCode = generateCode();
+                pendingOutgoing = { conn: c, friendId: friend.id, friendName: friend.name, roomCode };
+                outgoingInviteMsg.textContent = `Waiting for ${friend.name} to accept...`;
+                outgoingInviteModal.classList.remove('hidden');
+                try {
+                    c.send({ type: 'GAME_INVITE', fromId: myUserId, fromName: getMyName(), roomCode });
+                } catch (e) {
+                    outgoingInviteModal.classList.add('hidden');
+                    pendingOutgoing = null;
+                }
+            }
+
+            acceptInviteBtn.addEventListener('click', () => {
+                if (!pendingIncoming) return;
+                const { conn: c, fromName, roomCode } = pendingIncoming;
+                const myName = getMyName();
+                incomingInviteModal.classList.add('hidden');
+                try { c.send({ type: 'INVITE_ACCEPT', roomCode, guestName: myName }); } catch (e) {}
+                pendingIncoming = null;
+                setTimeout(() => goToOnlineGame(roomCode, 'X', fromName, myName), 280);
+            });
+
+            declineInviteBtn.addEventListener('click', () => {
+                if (!pendingIncoming) return;
+                try { pendingIncoming.conn.send({ type: 'INVITE_DECLINE', roomCode: pendingIncoming.roomCode }); } catch (e) {}
+                incomingInviteModal.classList.add('hidden');
+                pendingIncoming = null;
+            });
+
+            cancelInviteBtn.addEventListener('click', () => {
+                if (pendingOutgoing) {
+                    try { pendingOutgoing.conn.send({ type: 'INVITE_CANCEL', roomCode: pendingOutgoing.roomCode }); } catch (e) {}
+                    pendingOutgoing = null;
+                }
+                outgoingInviteModal.classList.add('hidden');
+            });
+
+            refreshFriendsBtn.addEventListener('click', () => {
+                checkFriendsOnline();
+            });
+
+            function initPresence() {
+                if (typeof Peer === 'undefined') return;
+                presencePeer = new Peer(PRESENCE_PREFIX + myUserId, PEER_CONFIG);
+
+                presencePeer.on('open', () => {
+                    checkFriendsOnline();
+                });
+
+                presencePeer.on('connection', (incoming) => {
+                    const remoteId = (incoming.peer || '').replace(PRESENCE_PREFIX, '');
+                    bindPresenceConnection(incoming, remoteId);
+                });
+
+                presencePeer.on('error', () => {
+                    // Ignore peer-unavailable errors when offline friends are pinged
+                });
+
+                // Periodically check for friends coming online
+                setInterval(checkFriendsOnline, 10000);
+            }
+
+            renderFriendsList();
+            initPresence();
         });
     </script>
 </body>
