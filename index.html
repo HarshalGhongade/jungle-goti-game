@@ -9,6 +9,20 @@
     <title>Linecraft — Choose Mode</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "84550c8b-5e4b-4454-ae82-4c4e216e86b9",
+      serviceWorkerPath: "sw.js",
+      serviceWorkerParam: { scope: "./" },
+      notifyButton: { enable: true }
+    });
+    const uid = localStorage.getItem('linecraft_user_id');
+    if (uid) await OneSignal.login(uid);
+  });
+</script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
