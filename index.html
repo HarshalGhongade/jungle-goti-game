@@ -456,9 +456,8 @@
         window.addEventListener('appinstalled', () => { installPwaBtn.classList.add('hidden'); });
 
         document.addEventListener('DOMContentLoaded', () => {
-            // --- OneSignal Push Config ---
-            const ONESIGNAL_APP_ID = "84550c8b-5e4b-4454-ae82-4c4e216e86b9";
-            const ONESIGNAL_REST_KEY = "os_v2_app_qrkqzc26jncfjlucjrhcc3ugxf6lnqmxmrwegu42yuhovvagbg5oivm46nb3mzjkhw3ot7qksbitf42vn7v6vnsebgafig6wj77l3za";
+            // --- Vercel Push API Endpoint ---
+            const PUSH_API_URL = "https://linecraft-push.vercel.app/api/invite";
 
             // --- Persistent User Identity & Friends Storage ---
             const USER_ID_KEY = 'linecraft_user_id';
@@ -480,20 +479,10 @@
                 const baseUrl = window.location.href.split('?')[0].split('index.html')[0];
                 const inviteUrl = `${baseUrl}index.html?inviteRoom=${encodeURIComponent(roomCode)}&fromId=${encodeURIComponent(myUserId)}&fromName=${encodeURIComponent(myName)}`;
                 try {
-                    const res = await fetch("https://api.onesignal.com/notifications", {
+                    const res = await fetch(PUSH_API_URL, {
                         method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Authorization": `Key ${ONESIGNAL_REST_KEY}`
-                        },
-                        body: JSON.stringify({
-                            app_id: ONESIGNAL_APP_ID,
-                            include_aliases: { external_id: [friendId] },
-                            target_channel: "push",
-                            headings: { en: "⚔️ Linecraft Match Invite!" },
-                            contents: { en: `${myName} ne aapko live match ke liye bulaya hai. Tap karke Accept karein!` },
-                            url: inviteUrl
-                        })
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ friendId, myName, inviteUrl })
                     });
                     const data = await res.json();
                     if (!res.ok || (data.errors && data.errors.length > 0)) {
