@@ -10,19 +10,28 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
-<script>
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  OneSignalDeferred.push(async function(OneSignal) {
-    await OneSignal.init({
-      appId: "84550c8b-5e4b-4454-ae82-4c4e216e86b9",
-      serviceWorkerPath: "sw.js",
-      serviceWorkerParam: { scope: "./" },
-      notifyButton: { enable: true }
-    });
-    const uid = localStorage.getItem('linecraft_user_id');
-    if (uid) await OneSignal.login(uid);
-  });
-</script>
+    <script>
+        (function() {
+            const USER_ID_KEY = 'linecraft_user_id';
+            let uid = localStorage.getItem(USER_ID_KEY);
+            if (!uid) {
+                const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+                uid = 'u';
+                for (let i = 0; i < 9; i++) uid += chars.charAt(Math.floor(Math.random() * chars.length));
+                localStorage.setItem(USER_ID_KEY, uid);
+            }
+            window.OneSignalDeferred = window.OneSignalDeferred || [];
+            OneSignalDeferred.push(async function(OneSignal) {
+                await OneSignal.init({
+                    appId: "84550c8b-5e4b-4454-ae82-4c4e216e86b9",
+                    serviceWorkerPath: "sw.js",
+                    serviceWorkerParam: { scope: "./" },
+                    notifyButton: { enable: true }
+                });
+                await OneSignal.login(uid);
+            });
+        })();
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <script>
         tailwind.config = {
@@ -253,7 +262,7 @@
                                 <h2 class="text-sm sm:text-base font-extrabold text-white">Friends</h2>
                                 <span id="online-friends-badge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">0 Online</span>
                             </div>
-                            <p class="text-[11px] text-emerald-200/70">Online friends ko direct match invite bhejein</p>
+                            <p class="text-[11px] text-emerald-200/70">Online ya offline friends ko direct invite bhejein</p>
                         </div>
                     </div>
                     <button id="refresh-friends-btn" type="button" class="px-2.5 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-400/30 text-emerald-200 text-xs font-bold cursor-pointer active:scale-95" title="Check Online Status">
@@ -441,24 +450,39 @@
         window.addEventListener('appinstalled', () => { installPwaBtn.classList.add('hidden'); });
 
         document.addEventListener('DOMContentLoaded', () => {
+            // --- OneSignal Push Config ---
+            const ONESIGNAL_APP_ID = "84550c8b-5e4b-4454-ae82-4c4e216e86b9";
+            const ONESIGNAL_REST_KEY = "os_v2_app_qrkqzc26jncfjlucjrhcc3ugxf6lnqmxmrwegu42yuhovvagbg5oivm46nb3mzjkhw3ot7qksbitf42vn7v6vnsebgafig6wj77l3za";
+
+            async function sendPushInvite(friendId, myName, friendName, roomCode) {
+                const baseUrl = window.location.href.split('index.html')[0];
+                const matchUrl = `${baseUrl}online.html?room=${encodeURIComponent(roomCode)}&role=X&p1=${encodeURIComponent(myName)}&p2=${encodeURIComponent(friendName)}`;
+                try {
+                    await fetch("https://api.onesignal.com/notifications", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Key ${ONESIGNAL_REST_KEY}`
+                        },
+                        body: JSON.stringify({
+                            app_id: ONESIGNAL_APP_ID,
+                            include_aliases: { external_id: [friendId] },
+                            target_channel: "push",
+                            headings: { en: "⚔️ Linecraft Match Invite!" },
+                            contents: { en: `${myName} ne aapko live match ke liye bulaya hai. Tap karke join karein!` },
+                            url: matchUrl
+                        })
+                    });
+                } catch (e) {}
+            }
+
             // --- Persistent User Identity & Friends Storage ---
             const USER_ID_KEY = 'linecraft_user_id';
             const USER_NAME_KEY = 'linecraft_user_name';
             const FRIENDS_KEY = 'linecraft_friends';
             const PRESENCE_PREFIX = 'lc-presence-';
 
-            function getOrCreateUserId() {
-                let id = localStorage.getItem(USER_ID_KEY);
-                if (!id) {
-                    const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
-                    id = 'u';
-                    for (let i = 0; i < 9; i++) id += chars.charAt(Math.floor(Math.random() * chars.length));
-                    localStorage.setItem(USER_ID_KEY, id);
-                }
-                return id;
-            }
-
-            const myUserId = getOrCreateUserId();
+            const myUserId = localStorage.getItem(USER_ID_KEY);
             function getMyName() {
                 const inputVal = (document.getElementById('player-name-input')?.value || '').trim();
                 if (inputVal) {
@@ -621,7 +645,6 @@
             const waitingStatusText = document.getElementById('waiting-status-text');
             const cancelRoomBtn = document.getElementById('cancel-room-btn');
 
-            // Pre-fill saved name
             const savedName = localStorage.getItem(USER_NAME_KEY);
             if (savedName) playerNameInput.value = savedName;
             playerNameInput.addEventListener('input', () => {
@@ -704,7 +727,6 @@
                     conn.on('data', (data) => {
                         if (data && data.type === 'GUEST_READY') {
                             const guestName = (data.name || 'Player 2').trim();
-                            // Auto-save guest as friend!
                             if (data.userId) addOrUpdateFriend(data.userId, guestName);
                             waitingStatusText.textContent = `${hostName} vs ${guestName} — Starting!`;
                             try { conn.send({ type: 'START_GAME', room: currentCode, hostName, guestName, hostId: myUserId }); } catch (e) {}
@@ -749,7 +771,6 @@
                             if (guestPingTimer) { clearInterval(guestPingTimer); guestPingTimer = null; }
                             if (joinTimeout) { clearTimeout(joinTimeout); joinTimeout = null; }
                             const hostName = (data.hostName || 'Player 1').trim();
-                            // Auto-save host as friend!
                             if (data.hostId) addOrUpdateFriend(data.hostId, hostName);
                             waitingStatusText.textContent = `${hostName} vs ${guestName} — Starting!`;
                             setTimeout(() => goToOnlineGame(code, 'X', hostName, guestName), 450);
@@ -778,7 +799,7 @@
             });
 
             // ============================================================
-            // --- FRIENDS PRESENCE & DIRECT INVITE SYSTEM (PeerJS) ---
+            // --- FRIENDS PRESENCE & DIRECT INVITE SYSTEM ---
             // ============================================================
             const friendsListEl = document.getElementById('friends-list');
             const onlineFriendsBadge = document.getElementById('online-friends-badge');
@@ -792,10 +813,10 @@
             const cancelInviteBtn = document.getElementById('cancel-invite-btn');
 
             let presencePeer = null;
-            const friendOnlineMap = {};   // { [friendId]: boolean }
-            const friendConns = {};       // { [friendId]: DataConnection }
-            let pendingIncoming = null;   // { conn, fromId, fromName, roomCode }
-            let pendingOutgoing = null;   // { conn, friendId, friendName, roomCode }
+            const friendOnlineMap = {};
+            const friendConns = {};
+            let pendingIncoming = null;
+            let pendingOutgoing = null;
 
             function setFriendOnline(friendId, isOnline, friendName) {
                 const wasOnline = !!friendOnlineMap[friendId];
@@ -823,7 +844,6 @@
                     return;
                 }
 
-                // Sort online friends on top
                 const sorted = [...friends].sort((a, b) => (friendOnlineMap[b.id] ? 1 : 0) - (friendOnlineMap[a.id] ? 1 : 0));
                 friendsListEl.innerHTML = '';
 
@@ -845,14 +865,17 @@
                     const right = document.createElement('div');
                     right.className = 'flex items-center gap-1.5 shrink-0';
 
+                    const actionBtn = document.createElement('button');
+                    actionBtn.type = 'button';
                     if (isOnline) {
-                        const playBtn = document.createElement('button');
-                        playBtn.type = 'button';
-                        playBtn.className = 'px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-400 to-teal-300 hover:brightness-110 text-emerald-950 text-xs font-extrabold cursor-pointer active:scale-95';
-                        playBtn.textContent = '⚔️ Play';
-                        playBtn.addEventListener('click', () => sendGameInvite(friend));
-                        right.appendChild(playBtn);
+                        actionBtn.className = 'px-3 py-1.5 rounded-lg bg-gradient-to-r from-emerald-400 to-teal-300 hover:brightness-110 text-emerald-950 text-xs font-extrabold cursor-pointer active:scale-95';
+                        actionBtn.textContent = '⚔️ Play';
+                    } else {
+                        actionBtn.className = 'px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-extrabold cursor-pointer active:scale-95';
+                        actionBtn.textContent = '🔔 Invite';
                     }
+                    actionBtn.addEventListener('click', () => sendGameInvite(friend, isOnline));
+                    right.appendChild(actionBtn);
 
                     const delBtn = document.createElement('button');
                     delBtn.type = 'button';
@@ -946,21 +969,29 @@
                 });
             }
 
-            function sendGameInvite(friend) {
-                const c = friendConns[friend.id];
-                if (!c || !c.open) {
-                    setFriendOnline(friend.id, false);
-                    return;
-                }
+            async function sendGameInvite(friend, isOnline) {
+                const myName = getMyName();
                 const roomCode = generateCode();
-                pendingOutgoing = { conn: c, friendId: friend.id, friendName: friend.name, roomCode };
-                outgoingInviteMsg.textContent = `Waiting for ${friend.name} to accept...`;
-                outgoingInviteModal.classList.remove('hidden');
-                try {
-                    c.send({ type: 'GAME_INVITE', fromId: myUserId, fromName: getMyName(), roomCode });
-                } catch (e) {
-                    outgoingInviteModal.classList.add('hidden');
-                    pendingOutgoing = null;
+                const c = friendConns[friend.id];
+
+                // Always send background Push Notification via OneSignal
+                sendPushInvite(friend.id, myName, friend.name, roomCode);
+
+                if (isOnline && c && c.open) {
+                    // Friend is currently on index.html -> show live in-app popup
+                    pendingOutgoing = { conn: c, friendId: friend.id, friendName: friend.name, roomCode };
+                    outgoingInviteMsg.textContent = `Waiting for ${friend.name} to accept...`;
+                    outgoingInviteModal.classList.remove('hidden');
+                    try {
+                        c.send({ type: 'GAME_INVITE', fromId: myUserId, fromName: myName, roomCode });
+                    } catch (e) {
+                        outgoingInviteModal.classList.add('hidden');
+                        pendingOutgoing = null;
+                    }
+                } else {
+                    // Friend is outside the app -> Push sent! Enter online.html room & wait for them to tap notification
+                    showFriendToast(`🔔 Push invite sent to ${friend.name}! Entering room...`);
+                    setTimeout(() => goToOnlineGame(roomCode, 'O', myName, friend.name), 700);
                 }
             }
 
@@ -1006,11 +1037,8 @@
                     bindPresenceConnection(incoming, remoteId);
                 });
 
-                presencePeer.on('error', () => {
-                    // Ignore peer-unavailable errors when offline friends are pinged
-                });
+                presencePeer.on('error', () => {});
 
-                // Periodically check for friends coming online
                 setInterval(checkFriendsOnline, 10000);
             }
 
