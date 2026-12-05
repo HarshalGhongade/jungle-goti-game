@@ -26,7 +26,7 @@
                     appId: "84550c8b-5e4b-4454-ae82-4c4e216e86b9",
                     serviceWorkerPath: "sw.js",
                     serviceWorkerParam: { scope: "./" },
-                    notifyButton: { enable: true }
+                    notifyButton: { enable: false }
                 });
                 await OneSignal.login(uid);
             });
@@ -101,6 +101,12 @@
             <p class="text-[11px] text-emerald-200/80">Friends section se direct match bhejein</p>
         </div>
     </div>
+
+    <!-- Custom Notification Bell Button (Top-Right) -->
+    <button id="notif-bell-btn" type="button" class="fixed top-4 right-4 z-40 jungle-panel hover:border-amber-400/70 w-11 h-11 rounded-2xl flex items-center justify-center text-xl shadow-lg cursor-pointer active:scale-95 transition-all" title="Enable Notifications">
+        <span id="notif-bell-icon">🔕</span>
+        <span id="notif-bell-dot" class="absolute -top-1 -right-1 w-3 h-3 rounded-full bg-orange-500 border-2 border-emerald-950 animate-ping"></span>
+    </button>
 
     <div class="w-full max-w-md flex flex-col gap-5 relative z-10">
         <!-- Jungle Brand Header -->
@@ -454,28 +460,6 @@
             const ONESIGNAL_APP_ID = "84550c8b-5e4b-4454-ae82-4c4e216e86b9";
             const ONESIGNAL_REST_KEY = "os_v2_app_qrkqzc26jncfjlucjrhcc3ugxf6lnqmxmrwegu42yuhovvagbg5oivm46nb3mzjkhw3ot7qksbitf42vn7v6vnsebgafig6wj77l3za";
 
-            async function sendPushInvite(friendId, myName, friendName, roomCode) {
-                const baseUrl = window.location.href.split('index.html')[0];
-                const matchUrl = `${baseUrl}online.html?room=${encodeURIComponent(roomCode)}&role=X&p1=${encodeURIComponent(myName)}&p2=${encodeURIComponent(friendName)}`;
-                try {
-                    await fetch("https://api.onesignal.com/notifications", {
-                        method: "POST",
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Authorization": `Key ${ONESIGNAL_REST_KEY}`
-                        },
-                        body: JSON.stringify({
-                            app_id: ONESIGNAL_APP_ID,
-                            include_aliases: { external_id: [friendId] },
-                            target_channel: "push",
-                            headings: { en: "⚔️ Linecraft Match Invite!" },
-                            contents: { en: `${myName} ne aapko live match ke liye bulaya hai. Tap karke join karein!` },
-                            url: matchUrl
-                        })
-                    });
-                } catch (e) {}
-            }
-
             // --- Persistent User Identity & Friends Storage ---
             const USER_ID_KEY = 'linecraft_user_id';
             const USER_NAME_KEY = 'linecraft_user_name';
@@ -490,6 +474,35 @@
                     return inputVal;
                 }
                 return localStorage.getItem(USER_NAME_KEY) || 'Player';
+            }
+
+            async function sendPushInvite(friendId, myName, roomCode) {
+                const baseUrl = window.location.href.split('?')[0].split('index.html')[0];
+                const inviteUrl = `${baseUrl}index.html?inviteRoom=${encodeURIComponent(roomCode)}&fromId=${encodeURIComponent(myUserId)}&fromName=${encodeURIComponent(myName)}`;
+                try {
+                    const res = await fetch("https://api.onesignal.com/notifications", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Key ${ONESIGNAL_REST_KEY}`
+                        },
+                        body: JSON.stringify({
+                            app_id: ONESIGNAL_APP_ID,
+                            include_aliases: { external_id: [friendId] },
+                            target_channel: "push",
+                            headings: { en: "⚔️ Linecraft Match Invite!" },
+                            contents: { en: `${myName} ne aapko live match ke liye bulaya hai. Tap karke Accept karein!` },
+                            url: inviteUrl
+                        })
+                    });
+                    const data = await res.json();
+                    if (!res.ok || (data.errors && data.errors.length > 0)) {
+                        return { ok: false, error: JSON.stringify(data.errors || data) };
+                    }
+                    return { ok: true, id: data.id };
+                } catch (e) {
+                    return { ok: false, error: e.message || "Network error" };
+                }
             }
 
             function loadFriends() {
@@ -703,7 +716,8 @@
 
             shareWaBtn.addEventListener('click', () => {
                 if (!currentCode) return;
-                const text = `🌴 Join my Linecraft 4×4 Live Match!\n🔑 Room Code: *${currentCode}*\n🎮 Play here: ${window.location.href}`;
+                const baseUrl = window.location.href.split('?')[0];
+                const text = `🌴 Join my Linecraft 4×4 Live Match!\n🔑 Room Code: *${currentCode}*\n🎮 Play here: ${baseUrl}`;
                 window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
             });
 
@@ -924,6 +938,7 @@
                             outgoingInviteModal.classList.add('hidden');
                             const myName = getMyName();
                             const guestName = (data.guestName || pendingOutgoing.friendName || 'Friend').trim();
+                            pendingOutgoing = null;
                             goToOnlineGame(data.roomCode, 'O', myName, guestName);
                         }
                     } else if (data.type === 'INVITE_DECLINE') {
@@ -974,47 +989,91 @@
                 const roomCode = generateCode();
                 const c = friendConns[friend.id];
 
-                // Always send background Push Notification via OneSignal
-                sendPushInvite(friend.id, myName, friend.name, roomCode);
+                pendingOutgoing = { conn: c || null, friendId: friend.id, friendName: friend.name, roomCode };
+                outgoingInviteMsg.textContent = isOnline
+                    ? `Waiting for ${friend.name} to accept...`
+                    : `⏳ Sending notification to ${friend.name}...`;
+                outgoingInviteModal.classList.remove('hidden');
 
                 if (isOnline && c && c.open) {
-                    // Friend is currently on index.html -> show live in-app popup
-                    pendingOutgoing = { conn: c, friendId: friend.id, friendName: friend.name, roomCode };
-                    outgoingInviteMsg.textContent = `Waiting for ${friend.name} to accept...`;
-                    outgoingInviteModal.classList.remove('hidden');
                     try {
                         c.send({ type: 'GAME_INVITE', fromId: myUserId, fromName: myName, roomCode });
-                    } catch (e) {
+                    } catch (e) {}
+                    sendPushInvite(friend.id, myName, roomCode);
+                } else {
+                    const result = await sendPushInvite(friend.id, myName, roomCode);
+                    if (result.ok) {
+                        outgoingInviteMsg.textContent = `🔔 Notification sent to ${friend.name}! Waiting for accept...`;
+                    } else {
                         outgoingInviteModal.classList.add('hidden');
                         pendingOutgoing = null;
+                        alert(`Notification nahi gaya!\nReason: ${result.error}\n\nCheck karein ki ${friend.name} ne website par Notifications Allow kiye hain ya nahi.`);
                     }
-                } else {
-                    // Friend is outside the app -> Push sent! Enter online.html room & wait for them to tap notification
-                    showFriendToast(`🔔 Push invite sent to ${friend.name}! Entering room...`);
-                    setTimeout(() => goToOnlineGame(roomCode, 'O', myName, friend.name), 700);
                 }
+            }
+
+            function sendSignalToFriend(friendId, payload, onSent) {
+                const existing = friendConns[friendId];
+                if (existing && existing.open) {
+                    try { existing.send(payload); } catch (e) {}
+                    if (onSent) onSent();
+                    return;
+                }
+                if (!presencePeer || presencePeer.destroyed) {
+                    if (onSent) onSent();
+                    return;
+                }
+                const tryConnect = () => {
+                    const tempConn = presencePeer.connect(PRESENCE_PREFIX + friendId, { reliable: true, serialization: 'json' });
+                    let done = false;
+                    tempConn.on('open', () => {
+                        if (done) return;
+                        done = true;
+                        try { tempConn.send(payload); } catch (e) {}
+                        setTimeout(() => { if (onSent) onSent(); }, 300);
+                    });
+                    setTimeout(() => {
+                        if (!done) {
+                            done = true;
+                            if (onSent) onSent();
+                        }
+                    }, 3500);
+                };
+
+                if (presencePeer.open) tryConnect();
+                else presencePeer.once('open', tryConnect);
             }
 
             acceptInviteBtn.addEventListener('click', () => {
                 if (!pendingIncoming) return;
-                const { conn: c, fromName, roomCode } = pendingIncoming;
+                const { fromId, fromName, roomCode } = pendingIncoming;
                 const myName = getMyName();
-                incomingInviteModal.classList.add('hidden');
-                try { c.send({ type: 'INVITE_ACCEPT', roomCode, guestName: myName }); } catch (e) {}
-                pendingIncoming = null;
-                setTimeout(() => goToOnlineGame(roomCode, 'X', fromName, myName), 280);
+                acceptInviteBtn.disabled = true;
+                acceptInviteBtn.textContent = '⏳ Joining...';
+
+                sendSignalToFriend(fromId, { type: 'INVITE_ACCEPT', roomCode, guestName: myName }, () => {
+                    incomingInviteModal.classList.add('hidden');
+                    acceptInviteBtn.disabled = false;
+                    acceptInviteBtn.textContent = '✅ Accept';
+                    pendingIncoming = null;
+                    goToOnlineGame(roomCode, 'X', fromName, myName);
+                });
             });
 
             declineInviteBtn.addEventListener('click', () => {
                 if (!pendingIncoming) return;
-                try { pendingIncoming.conn.send({ type: 'INVITE_DECLINE', roomCode: pendingIncoming.roomCode }); } catch (e) {}
+                const { fromId, roomCode } = pendingIncoming;
+                sendSignalToFriend(fromId, { type: 'INVITE_DECLINE', roomCode });
                 incomingInviteModal.classList.add('hidden');
                 pendingIncoming = null;
             });
 
             cancelInviteBtn.addEventListener('click', () => {
                 if (pendingOutgoing) {
-                    try { pendingOutgoing.conn.send({ type: 'INVITE_CANCEL', roomCode: pendingOutgoing.roomCode }); } catch (e) {}
+                    const c = friendConns[pendingOutgoing.friendId] || pendingOutgoing.conn;
+                    if (c && c.open) {
+                        try { c.send({ type: 'INVITE_CANCEL', roomCode: pendingOutgoing.roomCode }); } catch (e) {}
+                    }
                     pendingOutgoing = null;
                 }
                 outgoingInviteModal.classList.add('hidden');
@@ -1023,6 +1082,23 @@
             refreshFriendsBtn.addEventListener('click', () => {
                 checkFriendsOnline();
             });
+
+            function checkUrlInvite() {
+                const urlParams = new URLSearchParams(window.location.search);
+                const inviteRoom = (urlParams.get('inviteRoom') || '').trim().toUpperCase();
+                const fromId = (urlParams.get('fromId') || '').trim();
+                const fromName = (urlParams.get('fromName') || 'Friend').trim();
+
+                if (inviteRoom && fromId) {
+                    try { window.history.replaceState({}, '', window.location.pathname); } catch (e) {}
+                    addOrUpdateFriend(fromId, fromName);
+                    pendingIncoming = { conn: null, fromId, fromName, roomCode: inviteRoom };
+                    incomingInviteMsg.textContent = `${fromName} ne aapko Linecraft match ke liye invite kiya hai!`;
+                    incomingInviteModal.classList.remove('hidden');
+                    playNotifyBeep();
+                    if (navigator.vibrate) navigator.vibrate([100, 60, 100]);
+                }
+            }
 
             function initPresence() {
                 if (typeof Peer === 'undefined') return;
@@ -1042,8 +1118,57 @@
                 setInterval(checkFriendsOnline, 10000);
             }
 
+            // --- Custom Notification Bell Button ---
+            const notifBellBtn = document.getElementById('notif-bell-btn');
+            const notifBellIcon = document.getElementById('notif-bell-icon');
+            const notifBellDot = document.getElementById('notif-bell-dot');
+
+            function updateBellUI(isGranted) {
+                if (isGranted) {
+                    notifBellIcon.textContent = '🔔';
+                    notifBellDot.className = 'absolute -top-1 -right-1 w-3 h-3 rounded-full bg-emerald-400 border-2 border-emerald-950';
+                    notifBellBtn.title = 'Notifications ON';
+                } else {
+                    notifBellIcon.textContent = '🔕';
+                    notifBellDot.className = 'absolute -top-1 -right-1 w-3 h-3 rounded-full bg-orange-500 border-2 border-emerald-950 animate-ping';
+                    notifBellBtn.title = 'Tap to Enable Notifications';
+                }
+            }
+
+            if ('Notification' in window) {
+                updateBellUI(Notification.permission === 'granted');
+            }
+
+            notifBellBtn.addEventListener('click', () => {
+                if (!('Notification' in window)) {
+                    alert('Aapka browser notifications support nahi karta.');
+                    return;
+                }
+                if (Notification.permission === 'denied') {
+                    alert('Notifications blocked hain! Browser ke address bar mein 🔒 (Settings) icon par click karke Notifications ko Allow karein.');
+                    return;
+                }
+                if (Notification.permission === 'granted') {
+                    showFriendToast('✅ Notifications already ON hain!');
+                    updateBellUI(true);
+                    return;
+                }
+                window.OneSignalDeferred = window.OneSignalDeferred || [];
+                OneSignalDeferred.push(async function(OneSignal) {
+                    await OneSignal.Notifications.requestPermission();
+                    const granted = OneSignal.Notifications.permission;
+                    updateBellUI(granted);
+                    if (granted) {
+                        const uid = localStorage.getItem('linecraft_user_id');
+                        if (uid) await OneSignal.login(uid);
+                        showFriendToast('🔔 Notifications ON ho gayi hain!');
+                    }
+                });
+            });
+
             renderFriendsList();
             initPresence();
+            checkUrlInvite();
         });
     </script>
 </body>
